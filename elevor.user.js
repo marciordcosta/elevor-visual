@@ -1,0 +1,1472 @@
+// ==UserScript==
+// @name         Elevor Mobile - Novo Pedido e Cadastro de Clientes
+// @namespace    elevor-mobile
+// @version      0.3.0
+// @description  Visual de app para a tela Novo Pedido do ERP360 no celular (só CSS, não mexe no que o sistema faz)
+// @match        *://*.elevor.cloud/*/ERP360/CD_Pedidos.aspx*
+// @match        *://*/*ERP360/CD_Pedidos.aspx*
+// @match        *://*.elevor.cloud/*/ERP360/CD_Clientes.aspx*
+// @match        *://*/*ERP360/CD_Clientes.aspx*
+// @match        *://*.elevor.cloud/*/ERP360/CL_Pedidos.aspx*
+// @match        *://*/*ERP360/CL_Pedidos.aspx*
+// @run-at       document-start
+// @grant        GM_addStyle
+// @grant        unsafeWindow
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  // Só aplica em tela de celular (até 820px). No computador a tela fica como sempre foi.
+  const CSS = `
+@media (max-width: 820px) {
+
+  /* ================= APP: fundo, cores ================= */
+  body, main, .animsition { background: #eef1f5 !important; }
+  .tableERP {
+    --verde: #1f7a3d; --texto: #1d2a33; --suave: #6b7885; --campo: #f1f4f8;
+    --sombra: 0 1px 2px rgba(20,40,60,.06), 0 4px 14px rgba(20,40,60,.06);
+    color: var(--texto);
+  }
+  .container-fluid { padding-left: 12px !important; padding-right: 12px !important; }
+  main { padding-bottom: 40px !important; }
+  .page-title-sm { font-size: 24px !important; font-weight: 800; padding: 10px 14px 4px; }
+  .scroll-container, #ContentPlaceHolder1_footerMasterPage { display: none !important; }
+  /* Sem rolagem para os lados: "clip" não deixa nem o navegador deslocar a página (o "hidden" deixava) */
+  html, body { overflow-x: clip !important; max-width: 100vw !important; }
+  header.header, main.main { max-width: 100vw !important; box-sizing: border-box; }
+  header.header { overflow: hidden; }
+
+  /* ================= CAMPOS ================= */
+  .tableERP input[type="text"], .tableERP input[type="datetime"], .tableERP input.form-control, .tableERP select, .tableERP textarea, .tableERP .CaixaTexto {
+    width: 100% !important; max-width: 100% !important; box-sizing: border-box !important;
+    min-height: 50px; font-size: 18px !important; padding: 8px 14px !important;
+    background: var(--campo) !important; border: 2px solid transparent !important; border-radius: 12px !important;
+    color: var(--texto); box-shadow: none !important; outline: 0;
+  }
+  .tableERP select, .tableERP input[type="text"], .tableERP input.form-control { font-weight: 600; }
+  .tableERP input:focus, .tableERP select:focus, .tableERP textarea:focus { background: #fff !important; border-color: var(--verde) !important; }
+  .tableERP textarea { min-height: 96px; height: auto !important; }
+  .tableERP .RadComboBox {
+    max-width: 100% !important; min-width: 0 !important; background: var(--campo) !important;
+    border: 2px solid transparent !important; border-radius: 12px !important; box-sizing: border-box;
+  }
+  .tableERP .RadComboBox table, .tableERP .RadComboBox td { background: transparent !important; border: 0 !important; }
+  .tableERP .RadComboBox input.rcbInput { background: transparent !important; border: 0 !important; font-size: 18px !important; min-height: 46px; padding-left: 12px !important; }
+
+  /* ================= LAYOUT: tabela principal em coluna ================= */
+  .tableERP { display: flex; flex-direction: column; width: 100%; }
+  .tableERP > tbody { display: flex; flex-flow: row wrap; width: 100%; gap: 10px 0; }   /* cada bloco ocupa a linha toda, exceto Empresa e Número, lado a lado */
+  .tableERP > tbody > tr { display: contents; }
+  .tableERP > tbody > tr > td { display: block; width: 100%; box-sizing: border-box; padding: 0; order: 0; }
+  .tableERP > tbody > tr:first-child > td { order: -10; }
+  .tableERP > tbody > tr:nth-child(n+9) > td { order: 2; }
+  .tableERP, .tableERP > tbody, .tableERP > tbody > tr, .tableERP > tbody > tr > td { min-width: 0 !important; max-width: 100%; }
+  .tableERP td, .tableERP th { white-space: normal !important; }
+  td[rowspan="6"][align] { display: none !important; }
+
+  /* Cartões do topo: Cliente, Natureza, Vendedor (o bloco Empresa/Número/Data/Status é montado mais abaixo) */
+  .tableERP > tbody > tr:is(:nth-child(5), :nth-child(7), :nth-child(8)) {
+    display: block; box-sizing: border-box; width: 100%;
+    background: #fff; border-radius: 16px; padding: 12px 14px 14px; box-shadow: var(--sombra);
+  }
+  .tableERP > tbody > tr:nth-child(5) { order: -2; }   /* Cliente */
+  .tableERP > tbody > tr:nth-child(7) { order: -1; }   /* Natureza */
+  .tableERP > tbody > tr:nth-child(8) { order: 0; }    /* Vendedor */
+  .tableERP > tbody > tr:is(:nth-child(5), :nth-child(7), :nth-child(8)) > td { order: 0 !important; }
+  .tableERP > tbody > tr > td:first-child:not([colspan]),
+  td[rowspan="6"] table[align="left"] > tbody > tr > td:first-child {
+    font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; padding: 0 2px 5px;
+  }
+
+  /* Cartões brancos de Cliente, Natureza e Vendedor (escolhidos pelo campo que contêm, não pela posição) */
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]),
+  .tableERP > tbody > tr:has([id$="_drlCodNaturezaOperacao"]),
+  .tableERP > tbody > tr:has([id$="_drlCodFuncionarios"]) {
+    display: block !important; box-sizing: border-box; width: 100%;
+    background: #fff !important; border-radius: 16px !important; padding: 12px 14px 14px !important; box-shadow: var(--sombra);
+  }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) { order: -2; }
+  .tableERP > tbody > tr:has([id$="_drlCodNaturezaOperacao"]) { order: -1; }
+  .tableERP > tbody > tr:has([id$="_drlCodFuncionarios"]) { order: 0; }
+
+  /* ================= Bloco 1, num cartão só: Empresa, Número do pedido, Data e Status ================= */
+  .tableERP > tbody > tr:is(:nth-child(2), :nth-child(3), :nth-child(4)) > td {
+    background: #fff; margin-top: -10px; box-sizing: border-box;
+  }
+  .tableERP > tbody > tr:nth-child(2) > td:nth-child(1) { order: -9; margin-top: 0; width: 62%; border-radius: 16px 0 0 0; padding: 12px 7px 5px 14px; }   /* Empresa (rótulo) */
+  .tableERP > tbody > tr:nth-child(2) > td:nth-child(2) { order: -7; width: 62%; padding: 0 7px 10px 14px; }                                                      /* Empresa */
+  .tableERP > tbody > tr:nth-child(3) > td:nth-child(1) { order: -8; margin-top: 0; width: 38%; border-radius: 0 16px 0 0; padding: 12px 14px 5px 7px; font-size: 0 !important; }                           /* Número (rótulo) */
+  .tableERP > tbody > tr:nth-child(3) > td:nth-child(1)::before { content: "Nº do pedido"; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--suave); }
+  .tableERP > tbody > tr:nth-child(3) > td:nth-child(2) { order: -6; width: 38%; padding: 0 14px 10px 7px; font-size: 0; }                                         /* Número */
+  /* Empresa: letra menor para o nome caber numa linha só, mesmo em celular estreito */
+  .tableERP > tbody > tr:nth-child(2) > td:nth-child(2) select { font-size: 15px !important; padding: 8px 8px 8px 12px !important; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  .tableERP > tbody > tr:nth-child(3) > td:nth-child(2) > span { display: none; }                                                                 /* Número Origem some */
+  .tableERP > tbody > tr:nth-child(3) input[id$="_txtNumero"] { font-weight: 800; color: var(--texto) !important; opacity: 1; }
+  .tableERP > tbody > tr:nth-child(4) > td:nth-child(1) { order: -5; padding: 4px 14px 5px; }                                                     /* Data (rótulo) */
+  .tableERP > tbody > tr:nth-child(4) > td:nth-child(2) { order: -4; padding: 0 14px 14px; border-radius: 0 0 16px 16px; box-shadow: var(--sombra); }                                                    /* Data */
+  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) { display: none !important; }   /* Status: escondido (fica sempre Aberto) */
+  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) > table { margin-top: 0; }
+  /* Calendário ao lado da data */
+  .tableERP .input-group { display: flex; flex-wrap: nowrap; width: 100%; }
+  .tableERP .input-group > input { flex: 1 1 auto; width: auto !important; border-radius: 12px 0 0 12px !important; }
+  .tableERP .input-group > :not(input), .tableERP .input-group-append > *, .tableERP .input-group-append {
+    background: var(--campo) !important; border: 0 !important; border-radius: 0 12px 12px 0; min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: center; color: var(--texto);
+  }
+
+  /* ================= O que some (continua na página, só escondido) ================= */
+  [id$="_trCentrosCusto"],
+  .tableERP > tbody > tr:has([id$="_lnkMais"]),
+  .tableERP > tbody > tr:has([id$="_chkEnviarEmail"]),
+  .tableERP > tbody > tr:has([id$="_lnkInteracoes"]),
+  .tableERP > tbody > tr:has([id$="_rgdInteracoesPreVenda"]),
+  [id$="_rblTipoFormaPagamento"],
+  .tableERP > tbody > tr:not(:has(*)),
+  .tableERP > tbody > tr:has(> td:only-child:empty) { display: none !important; }
+
+  /* ================= Empresa: só Empresa + Status (Tipo e Data Entrega escondidos) ================= */
+  td[rowspan="6"] { margin-top: 12px; }
+  td[rowspan="6"] table, td[rowspan="6"] tbody, td[rowspan="6"] tr, td[rowspan="6"] td { display: block; width: 100%; padding: 0; }
+  td[rowspan="6"] table[align="left"] > tbody > tr:not(:has([id$="_drlStatus"])) { display: none !important; }
+  td[rowspan="6"] table[align="left"] > tbody > tr:has([id$="_drlStatus"]) select { font-weight: 700; }
+
+  /* Botões de opção viram "pílulas" */
+  .tableERP table.radio, .tableERP table.radio tbody, .tableERP table.radio tr { display: block; width: auto; }
+  .tableERP table.radio td { display: inline-block; width: auto; padding: 0 !important; margin: 0 6px 6px 0; }
+  .tableERP .radio input[type="radio"] { display: none !important; }
+  .tableERP .radio label::before, .tableERP .radio label::after { display: none !important; content: none !important; }
+  .tableERP .radio label { display: inline-block; padding: 10px 20px; border-radius: 999px; background: var(--campo); font-size: 17px; font-weight: 600; margin: 0; }
+  .tableERP .radio input:checked + label { background: var(--verde); color: #fff; }
+
+  /* ================= Cliente: código + busca + lupa + ícones ================= */
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:nth-child(2) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  /* Cliente: em cima, o código (texto pequeno, como o Estoque) e os ícones à direita; embaixo, a caixa de busca por nome.
+     A caixa do código continua na página (o sistema usa), só fica invisível. */
+  [id$="_drlCodClientes"] { order: 6; flex: 1 1 100%; }   /* caixa de busca por nome: por último, embaixo dos ícones */
+  /* Cliente: a caixa do CÓDIGO é a de digitar, na mesma linha dos ícones; a busca rápida por nome some (nome/telefone/etc: só na lupa) */
+  .tableERP input[id$="_txtCodClientes"][type="text"] {
+    order: 1; flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; height: 50px; min-height: 50px;
+    position: static !important; opacity: 1 !important; pointer-events: auto !important; margin: 0 !important;
+  }
+  /* O nome do cliente aparece embaixo dos ícones, só para leitura (sem seta, não abre) */
+  .tableERP [id$="_drlCodClientes"].RadComboBox { order: 6; flex: 1 1 100%; pointer-events: none; background: transparent !important; border-color: transparent !important; }
+  .tableERP [id$="_drlCodClientes"] input.rcbInput { font-weight: 800 !important; padding-left: 2px !important; }
+  .tableERP [id$="_drlCodClientes"].RadComboBox[id] { border: 0 !important; box-shadow: none !important; outline: 0 !important; min-height: 0 !important; height: auto !important; padding: 0 !important; }
+  .tableERP [id$="_drlCodClientes"].RadComboBox[id] .rcbArrowCell { display: none !important; }
+  .tableERP [id$="_drlCodClientes"].RadComboBox[id] table, .tableERP [id$="_drlCodClientes"].RadComboBox[id] td, .tableERP [id$="_drlCodClientes"].RadComboBox[id] .rcbInputCell { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+  .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { border: 0 !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; padding: 4px 2px !important; background: transparent !important; }
+  .em-cod { display: none !important; }
+  /* Ordem dos ícones: lupa, novo cliente, mais informações e a "carinha" */
+  [id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], [id$="_lblSituacaoCliente"] { flex: 0 0 auto; }
+  [id$="_lnkClientes"] { order: 2; }
+  [id$="_lnkPosicaoCliente"] { order: 4; }
+  [id$="_lblSituacaoCliente"] { order: 5; }
+  .tableERP a.btn[id$="_lnkClientes"], .tableERP a.btn[id$="_lnkPosicaoCliente"], .tableERP a.btn[id$="_lnkProdutos"] {
+    width: 50px; min-height: 50px; padding: 0; justify-content: center; display: inline-flex; align-items: center;
+    background: var(--campo) !important; border: 0 !important; border-radius: 12px;
+  }
+  /* Ícone de novo cliente (criado pelo script), entre o código e a lupa */
+  a.em-novo-cli {
+    order: 3; flex: 0 0 auto; width: 50px; min-height: 50px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--campo) !important; border: 0 !important; border-radius: 12px; color: var(--verde) !important; text-decoration: none; font-size: 18px;
+  }
+  .tableERP > tbody > tr > td:has([id$="_drlCodNaturezaOperacao"]) .RadComboBox { width: 100% !important; }
+  /* Tabela de preço travada (vem do cadastro do cliente): cinza claro, sem seta, não abre */
+  select[id$="_drlCodProdutosPrecos"][data-em-lock] { pointer-events: none; background: #f7f8fa !important; color: #98a3af !important; }
+  select[id$="_drlCodProdutosPrecos"][data-em-lock]::picker-icon { display: none; }
+  /* Aviso quando falta a tabela, e campos de produto bloqueados */
+  .em-aviso { background: #fff4e0; color: #8a5200; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .em-aviso[hidden] { display: none; }
+  #Table6[data-em-sem-tabela] #Table9 > tbody > tr:nth-child(2) > td:not(:nth-child(5)) { opacity: .45; pointer-events: none; }
+
+  /* ================= PRODUTOS: um cartão só ================= */
+  .tableERP > tbody > tr > td:has(> #Table6) { background: #fff; border-radius: 16px; padding: 14px; box-shadow: var(--sombra); }
+  #Table6, #Table6 > tbody, #Table6 > tbody > tr, #Table6 > tbody > tr > td { display: block; width: 100%; padding: 0; }
+  #Table6 > tbody > tr:first-child { margin-bottom: 10px; }
+  #Table6 > tbody > tr:first-child font { font-size: 20px !important; font-weight: 800; }
+  #Table9 { display: block; width: 100%; }
+  #Table9 > tbody { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; width: 100%; }
+  #Table9 > tbody > tr:first-child { display: none; }
+  #Table9 td:empty { display: none; }
+
+  /* Campos, na ordem: Tabela, Produto, Código | Quantidade, Valor, Adicionar (Referência escondida) */
+  #Table9 > tbody > tr:nth-child(2) { display: contents; }
+  #Table9 > tbody > tr:nth-child(2) > td { padding: 0; min-width: 0; }
+  #Table9 > tbody > tr:nth-child(2) > td::before { display: block; font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; margin: 0 2px 5px; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(1)::before { content: "Código"; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3)::before { content: "Produto"; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(4)::before { content: "Quantidade"; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(5)::before { content: "Tabela de preço"; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(6)::before { content: "Valor unitário"; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(2) { display: none; }                                   /* Referência */
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(5) { grid-column: 1 / -1; order: -4; }                  /* Tabela */
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) { grid-column: 1 / -1; order: -3; display: flex; flex-wrap: wrap; gap: 0; align-items: center; } /* Produto (sem "gap": os blocos vazios das janelas somavam espaço no fim da linha) */
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3)::before { flex: 1 0 100%; margin: 0 2px 5px; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) .RadComboBox { flex: 1 1 0; margin-right: 8px; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > div:not(.RadComboBox) { position: absolute; width: 0; height: 0; margin: 0; padding: 0; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(1), #Table9 > tbody > tr:nth-child(2) > td:nth-child(4) { order: -2; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(6) { grid-column: 1 / -1; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(7) { grid-column: 1 / -1; order: 3; }   /* Adicionar: depois do estoque */
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(7)::before { content: none; }
+  #Table9 input[id$="_btnAdicionarProduto"] {
+    width: 100% !important; min-height: 54px; font-size: 19px; font-weight: 800; letter-spacing: .02em;
+    background: var(--verde) !important; color: #fff !important; border: 0 !important; border-radius: 14px;
+  }
+
+  /* Estoque / Disponível / Unidade */
+  #Table9 > tbody > tr:nth-child(n+3) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 0 2px; margin: -4px 0; order: 1; font-size: 15px; color: var(--suave); }   /* Estoque e Disponível lado a lado */
+  #Table9 > tbody > tr:nth-child(3) > td:nth-child(7) { display: none; }                                                   /* Unidade some */
+  #Table9 > tbody > tr:nth-child(n+3) > td { padding: 0; width: auto; }
+  #Table9 > tbody > tr:nth-child(n+3) > td:nth-child(2) { display: none; }
+  #Table9 > tbody > tr:nth-child(n+3) a { font-size: inherit; font-weight: inherit; color: inherit; text-decoration: none; }
+
+  /* ================= Itens do pedido: cartões leves ================= */
+  #Table6 td.table-responsive { overflow: visible; margin-top: 14px; }
+  [id$="_dgdProdutos"], [id$="_dgdProdutos"] > tbody { display: block; width: 100% !important; border: 0 !important; }
+  [id$="_dgdProdutos"] > tbody > tr.DataGridHeader, [id$="_dgdProdutos"] > tbody > tr.DataGridPager { display: none; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]), select, textarea)) {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px;
+    background: #f6f8fa; border-radius: 14px; margin: 0 0 8px; padding: 12px 14px;
+  }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]), select, textarea)) > td {
+    display: block; padding: 0; border: 0 !important; text-align: left !important; font-size: 16px; width: auto;
+  }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]), select, textarea)) > td:is(:nth-child(1), :nth-child(2), :nth-child(5), :nth-child(7), :nth-child(8), :nth-child(11), :nth-child(12), :nth-child(13), :nth-child(14)) { display: none; }
+  [id$="_dgdProdutos"] td:nth-child(3) { flex: 1 0 100%; font-weight: 800; font-size: 17px !important; line-height: 1.25; margin-bottom: 2px; }
+  [id$="_dgdProdutos"] td:nth-child(6) { font-weight: 700; }
+  [id$="_dgdProdutos"] td:nth-child(4) { color: var(--suave); }
+  [id$="_dgdProdutos"] td:nth-child(9) { color: var(--suave); }
+  [id$="_dgdProdutos"] td:nth-child(9)::before { content: "× R$ "; }
+  [id$="_dgdProdutos"] td:nth-child(10) { margin-left: auto; font-weight: 800; color: var(--verde); font-size: 18px !important; }
+  [id$="_dgdProdutos"] td:nth-child(10)::before { content: "R$ "; font-weight: 600; font-size: 13px; }
+  [id$="_dgdProdutos"] td:nth-child(15) { flex: 1 0 100%; display: flex !important; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+  [id$="_dgdProdutos"] td:nth-child(15) a {
+    display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%;
+    background: #e8edf2; color: var(--texto); font-size: 17px !important; text-decoration: none;
+  }
+  /* Rodapé da lista: só o Peso Bruto total, num cartão (para o líquido, troque nth-child(2) por nth-child(3)) */
+  [id$="_dgdProdutos"] > tbody > tr.DataGridFooter { display: block; margin-top: 4px; }
+  [id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td { display: none !important; }
+  [id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td:nth-child(2) {
+    display: block !important; background: #f6f8fa; border-radius: 14px; padding: 14px !important; border: 0 !important;
+    font-size: 17px !important; font-weight: 800; color: var(--texto); text-align: center; flex: none;
+  }
+
+  /* ================= Desconto, Acréscimo, Frete, Observações e, por último, TOTAL ================= */
+  .tableERP > tbody > tr > td[colspan="4"]:has(> table:not(.dataGrid)) { background: transparent; padding: 0; }
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) { display: block; width: 100%; }
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) > tbody { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; width: 100%; padding: 14px; box-sizing: border-box; }
+  /* Fundo branco só atrás de Desconto..Observações (linhas 1 a 6); o Total fica fora, no fundo cinza */
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) > tbody::before {
+    content: ""; grid-area: 1 / 1 / 7 / 3; margin: -14px; background: #fff; border-radius: 16px; box-shadow: var(--sombra);
+  }
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) > tbody > tr { display: contents; }
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) > tbody > tr > td {
+    display: block; width: auto !important; padding: 0; min-width: 0;
+    font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em;
+  }
+  /* Linha 1-2: Desconto $ | Desconto % */
+  [id$="_trDescontos"] > td:nth-child(1) { grid-area: 1 / 1; }
+  [id$="_trDescontos"] > td:nth-child(3) { grid-area: 1 / 2; }
+  [id$="_trDescontos"] > td:nth-child(2) { grid-area: 2 / 1; }
+  [id$="_trDescontos"] > td:nth-child(4) { grid-area: 2 / 2; }
+  /* Linha 3-4: Acréscimo | Frete */
+  tr:has([id$="_txtAcrescimos"]) > td:nth-child(1) { grid-area: 3 / 1; padding-top: 8px !important; }
+  tr:has([id$="_txtAcrescimos"]) > td:nth-child(3) { grid-area: 3 / 2; padding-top: 8px !important; }
+  tr:has([id$="_txtAcrescimos"]) > td:nth-child(2) { grid-area: 4 / 1; }
+  tr:has([id$="_txtAcrescimos"]) > td:nth-child(4) { grid-area: 4 / 2; }
+  /* Observações */
+  tr:has([id$="_txtObservacoes"]) > td:nth-child(1) { grid-area: 5 / 1 / auto / span 2; padding-top: 8px !important; }
+  tr:has([id$="_txtObservacoes"]) > td:nth-child(2) { grid-area: 6 / 1 / auto / span 2; }
+  /* TOTAL DO PEDIDO: cartão próprio, fora do cartão branco, no fundo cinza, alinhado à esquerda */
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) > tbody > tr:has([id$="_txtAcrescimos"]) > td:has(> b) {
+    grid-area: 7 / 1 / auto / span 2; text-align: left; background: #fff; color: var(--texto);
+    border-radius: 16px; padding: 14px !important; margin: 24px -14px 0; box-shadow: var(--sombra);
+    font-size: 0 !important; text-transform: none; letter-spacing: 0;
+  }
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) > tbody > tr:has([id$="_txtAcrescimos"]) > td:has(> b)::before {
+    content: "TOTAL DO PEDIDO"; display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--suave);
+  }
+  .tableERP > tbody > tr > td[colspan="4"] > table:not(.dataGrid) > tbody > tr:has([id$="_txtAcrescimos"]) > td > b {
+    display: block; font-size: 34px !important; font-weight: 800; color: var(--verde); text-align: left;
+  }
+
+  /* ================= Forma de pagamento (só a Detalhada) / Frete ================= */
+  .tableERP a.LinkMaisOpcoes {
+    display: block; background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--sombra);
+    font-size: 17px; font-weight: 700; color: var(--texto); text-decoration: none;
+  }
+  .tableERP a.LinkMaisOpcoes::after { content: "›"; float: right; font-size: 26px; line-height: 20px; color: #9aa6b2; }
+  .tableERP td > img[src*="seta"], .tableERP td > span > img[src*="seta"] { display: none; }
+  /* Quando a seção está aberta, o título e o conteúdo viram um bloco só */
+  .tableERP a.LinkMaisOpcoes[data-em-open] { border-radius: 16px 16px 0 0; box-shadow: none; padding-bottom: 8px; position: relative; z-index: 1; }
+  .tableERP a.LinkMaisOpcoes[data-em-open]::after { content: "⌄"; line-height: 14px; }
+  .PainelMaisOpcoes[data-em-open] { margin-top: 0; border-radius: 0 0 16px 16px; padding-top: 4px; }
+  /* Tabelas com align="left" flutuam e o painel não as envolvia: solta. E o bloco Simples/Detalhada (escondido) não deixa espaço */
+  .PainelMaisOpcoes table[align] { float: none !important; }
+  .PainelMaisOpcoes .r9radio-container:has([id$="_rblTipoFormaPagamento"]) { display: none !important; }
+  .PainelMaisOpcoes table:empty, .PainelMaisOpcoes table:not(:has(*)) { display: none !important; }
+  /* A Prazo: some a escolha do tipo de parcelas (fica em "Condição Pgto"); o rótulo passa a dizer o que é */
+  [id$="_drlParcelasAPrazo"][data-em-hide] { display: none !important; }
+  .PainelMaisOpcoes[data-em-open] { height: auto !important; min-height: 0 !important; max-height: none !important; opacity: 1 !important; }
+  /* O painel aberto cresce junto com o conteúdo; o fundo branco vai também na tabela de dentro (que contém todos os campos) */
+  .tableERP span.style2:has(> .PainelMaisOpcoes[data-em-open]) { display: block; }
+  .PainelMaisOpcoes[data-em-open] { display: flow-root !important; float: none !important; position: static !important; contain: none !important; }
+  .PainelMaisOpcoes[data-em-open] > table:not(.dataGrid):not(.radio) {
+    background: #fff; border-radius: 0 0 16px 16px; padding: 0 0 8px !important; margin: 0 !important; box-shadow: var(--sombra);
+  }
+  .PainelMaisOpcoes { overflow: visible; max-width: 100%; background: #fff; border-radius: 16px; padding: 12px; margin-top: 8px; box-shadow: var(--sombra); }
+  .PainelMaisOpcoes table:not(.dataGrid):not(.radio), .PainelMaisOpcoes table:not(.dataGrid):not(.radio) > tbody,
+  .PainelMaisOpcoes table:not(.dataGrid):not(.radio) > tbody > tr, .PainelMaisOpcoes table:not(.dataGrid):not(.radio) > tbody > tr > td { display: block; width: 100% !important; max-width: 100%; padding: 2px 0; }
+  .PainelMaisOpcoes td { font-size: 13px; font-weight: 700; color: var(--suave); }
+  .PainelMaisOpcoes .RadComboBox { width: 100% !important; }
+  .PainelMaisOpcoes select { font-size: 18px !important; }
+  /* Forma de pagamento: Banco (caixa de busca) ocupa a largura toda, como os outros campos */
+  .PainelMaisOpcoes .RadComboBox { min-width: 100% !important; display: block; }
+  .PainelMaisOpcoes input[type="text"] { text-align: left; }
+  /* Caixa de busca (Banco, Transportador): o texto e a seta voltam a ficar na mesma linha */
+  .PainelMaisOpcoes .RadComboBox.RadComboBox table:not(.dataGrid):not(.radio) { display: table !important; width: 100% !important; table-layout: fixed; }
+  .PainelMaisOpcoes .RadComboBox.RadComboBox table:not(.dataGrid):not(.radio) > tbody { display: table-row-group !important; width: auto !important; }
+  .PainelMaisOpcoes .RadComboBox.RadComboBox table:not(.dataGrid):not(.radio) > tbody > tr { display: table-row !important; width: auto !important; }
+  .PainelMaisOpcoes .RadComboBox.RadComboBox table:not(.dataGrid):not(.radio) > tbody > tr > td { display: table-cell !important; width: auto !important; padding: 0 !important; vertical-align: middle; }
+  .PainelMaisOpcoes .RadComboBox.RadComboBox table:not(.dataGrid):not(.radio) > tbody > tr > td.rcbArrowCell { width: 44px !important; text-align: center; }
+  .PainelMaisOpcoes .RadComboBox .rcbInput { width: 100% !important; box-sizing: border-box; min-height: 46px; padding-left: 14px !important; }
+  /* Campos de data (Data Inicial, Data do pedido): campo + calendário na largura toda */
+  :is(td, div, span):has(> input.datepicker), :is(td, div, span):has(> input[type="datetime"]) { display: flex !important; flex-wrap: nowrap; align-items: stretch; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+  /* Dois campos no mesmo bloco (ex.: Parcelas + Condição): um respiro entre eles */
+  .PainelMaisOpcoes td > :is(select, .RadComboBox, input[type="text"]) + :is(select, .RadComboBox, input[type="text"]) { margin-top: 10px !important; }
+  input.datepicker, input[type="datetime"] {
+    flex: 1 1 auto; width: auto !important; min-width: 0; box-sizing: border-box; min-height: 50px; font-size: 18px !important;
+    background: var(--campo, #f1f4f8) !important; border: 2px solid transparent !important; border-radius: 12px 0 0 12px !important; padding: 8px 14px !important; font-weight: 600;
+  }
+  :is(td, div, span):has(> input.datepicker) > :not(input), :is(td, div, span):has(> input[type="datetime"]) > :not(input) {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 16px; border: 0 !important;
+    background: var(--campo, #f1f4f8) !important; border-radius: 0 12px 12px 0; box-shadow: none;
+  }
+  .PainelMaisOpcoes tr:has(> td > [id$="_txtValorDinheiro"]) td:first-child, .PainelMaisOpcoes td:first-child { padding-top: 10px; }
+  /* Listas que se abrem (Banco, Cliente, Natureza...): itens grandes e dentro da tela */
+  .RadComboBoxDropDown { max-width: 94vw !important; box-sizing: border-box; border-radius: 12px; box-shadow: 0 8px 28px rgba(20,40,60,.22); }
+  .RadComboBoxDropDown .rcbItem, .RadComboBoxDropDown .rcbHovered, .RadComboBoxDropDown .rcbDisabled { font-size: 18px !important; padding: 13px 14px !important; white-space: normal; }
+  .RadComboBoxDropDown .rcbImage { width: 24px; height: 24px; margin-right: 10px; vertical-align: middle; }
+  /* Buscar Transportadora: só o ícone, ao lado de "Entregar" (some quando é "Retirar no Estabelecimento") */
+  td:has(> a[id$="_lnkBuscarTransportadora"]) { display: flex !important; flex-wrap: wrap; align-items: center; }
+  /* O bloco das opções (com ou sem a caixa extra em volta) some do caminho: Entregar e Retirar viram itens da mesma linha da lupa */
+  td:has(> a[id$="_lnkBuscarTransportadora"]) :is(.radio, .r9radio-container, [id$="_rblTipoEntrega"], [id$="_rblTipoEntrega"] > tbody, [id$="_rblTipoEntrega"] > tbody > tr) { display: contents !important; }
+  .PainelMaisOpcoes td:has(> a[id$="_lnkBuscarTransportadora"]) table[id$="_rblTipoEntrega"][id] td { display: block; width: auto !important; max-width: none !important; padding: 0 !important; margin: 0 6px 6px 0; }
+  .PainelMaisOpcoes td:has(> a[id$="_lnkBuscarTransportadora"]) table[id$="_rblTipoEntrega"][id] td:nth-child(1) { order: 0; }
+  .PainelMaisOpcoes td:has(> a[id$="_lnkBuscarTransportadora"]) table[id$="_rblTipoEntrega"][id] td:nth-child(2) { order: 2; flex: 0 0 100%; }
+  a[id$="_lnkBuscarTransportadora"] {
+    order: 1; display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 auto; width: 46px !important; height: 46px !important; min-height: 0 !important;
+    margin: 0 0 6px 4px !important; padding: 0 !important; border: 0 !important; border-radius: 999px; background: var(--campo, #f1f4f8) !important;
+    color: var(--texto, #1d2a33) !important; font-size: 0 !important; box-shadow: none !important; text-decoration: none;
+  }
+  a[id$="_lnkBuscarTransportadora"] i { font-size: 19px !important; margin: 0 !important; }
+  td:has(input[id$="_rblTipoEntrega_1"]:checked) > a[id$="_lnkBuscarTransportadora"] { display: none !important; }
+  /* Caixas do painel (Forma, Banco, Transportador, Frete, Volumes...): mesma altura */
+  .PainelMaisOpcoes select, .PainelMaisOpcoes input[type="text"], .PainelMaisOpcoes input[type="datetime"], .PainelMaisOpcoes input.form-control, .PainelMaisOpcoes .RadComboBox {
+    height: 56px !important; min-height: 56px !important; box-sizing: border-box !important;
+  }
+  /* Data com ícone de calendário (Data Inicial...): campo + ícone na largura toda, mesma altura e cor das outras caixas */
+  .tableERP .input-group { max-width: none !important; }
+  .tableERP .input-group .input-group-append { padding: 0; }
+  .tableERP .input-group .input-group-append, .tableERP .input-group .input-group-append > * { min-height: 56px; display: flex; align-items: center; }
+  .tableERP .input-group .input-group-text { padding: 0 18px; border: 0 !important; background: var(--campo) !important; border-radius: 0 12px 12px 0 !important; }
+  .tableERP .input-group .input-group-append { cursor: pointer; }
+  .PainelMaisOpcoes .RadComboBox .rcbInput { height: 52px !important; }
+  .PainelMaisOpcoes .RadComboBox .rcbArrowCell a { height: 52px !important; }
+  /* Caixas de busca (Cliente, Natureza, Banco, Condição...): texto escuro e centralizado, seta igual à das listas */
+  .tableERP .RadComboBox.CaixaTexto, .tableERP .RadComboBox.CaixaTextoComboBox { padding: 0 !important; }
+  .tableERP .RadComboBox input.rcbInput { color: var(--texto) !important; font-weight: 600; line-height: normal; padding-top: 0 !important; padding-bottom: 0 !important; }
+  .PainelMaisOpcoes .RadComboBox .rcbInputCell, .PainelMaisOpcoes .RadComboBox .rcbArrowCell { vertical-align: middle !important; }
+  .PainelMaisOpcoes .RadComboBox.RadComboBox table:not(.dataGrid):not(.radio) { height: 100% !important; }
+  .PainelMaisOpcoes .RadComboBox.RadComboBox .rcbInputCell input.rcbInput { height: 100% !important; }
+  /* Listas com texto longo (ex.: "Contratação do Frete por conta do Remetente (CIF)"): a caixa cresce em vez de cortar o texto */
+  .PainelMaisOpcoes select { height: auto !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+  .tableERP .RadComboBox .rcbArrowCell a {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M0 0h14L7 10z' fill='%236b7885'/%3E%3C/svg%3E") no-repeat center / 14px 10px !important;
+    font-size: 0 !important; display: block !important; width: 44px !important; height: 46px !important; border: 0 !important;
+  }
+  .tableERP .RadComboBox .rcbArrowCell { width: 44px !important; min-width: 44px; }
+  .tableERP .RadComboBox .rcbArrowCell a::before, .tableERP .RadComboBox .rcbArrowCell a::after { content: none !important; }
+  /* Painel aberto: sem a linha de sombra entre o título e o conteúdo */
+  .PainelMaisOpcoes[data-em-open] { box-shadow: 0 8px 14px -8px rgba(20,40,60,.12) !important; }
+  .PainelMaisOpcoes[data-em-open] > table:not(.dataGrid):not(.radio) { box-shadow: none !important; }
+  [id$="_btnAdicionar"].btn { width: 100%; min-height: 50px; border-radius: 12px; font-weight: 700; margin: 8px 0; }
+  [id$="_pnlFrete"] .d-flex { flex-wrap: wrap; gap: 6px; }
+  /* Arquivos (comprovantes): botão Adicionar grande; lista empilhada */
+  [id$="_gvwArquivos_lnkAddItem"] {
+    display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 0 !important;
+    border-radius: 12px; font-size: 17px; font-weight: 700; background: #eef1f5 !important; color: var(--texto) !important; border: 0 !important; text-decoration: none;
+  }
+  [id$="_gvwArquivos"], [id$="_gvwArquivos"] thead, [id$="_gvwArquivos"] tbody, [id$="_gvwArquivos"] tr, [id$="_gvwArquivos"] th, [id$="_gvwArquivos"] td { display: block; width: 100% !important; border: 0 !important; }
+  [id$="_gvwArquivos"] thead tr:nth-child(2) { display: none; }
+  [id$="_gvwArquivos"] tbody tr { background: #f6f8fa; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  [id$="_gvwArquivos"] tbody tr:has(> td[colspan]:only-child:not(:has(*))) { display: none; }
+  [id$="_gvwArquivos"] td { padding: 4px 0 !important; font-size: 16px; color: var(--texto); font-weight: 600; word-break: break-word; }
+  /* Frete: ficam só Transportador, Frete por conta, Quantidade Volumes e Espécie (e o botão Buscar Transportadora).
+     Escondidos: Tipo da Entrega, Placa, UF, Expedição, Sequência Entrega, Numeração Volumes, Data/Hora Saída. */
+  [id$="_pnlFrete"] td:has(> [id$="_txtPlacaTransportador"]), [id$="_pnlFrete"] td:has(+ td > [id$="_txtPlacaTransportador"]),
+  [id$="_pnlFrete"] td:has(> [id$="_txtUFTransportador"]),    [id$="_pnlFrete"] td:has(+ td > [id$="_txtUFTransportador"]),
+  [id$="_pnlFrete"] td:has(> [id$="_txtCodExpedicao"]),       [id$="_pnlFrete"] td:has(+ td > [id$="_txtCodExpedicao"]),
+  [id$="_pnlFrete"] td:has(> [id$="_txtSequenciaEntrega"]),   [id$="_pnlFrete"] td:has(+ td > [id$="_txtSequenciaEntrega"]),
+  [id$="_pnlFrete"] td:has(> [id$="_txtNumeroVolumes"]),      [id$="_pnlFrete"] td:has(+ td > [id$="_txtNumeroVolumes"]),
+  [id$="_pnlFrete"] td:has(> [id$="_txtDataSaida"]),          [id$="_pnlFrete"] td:has(+ td > [id$="_txtDataSaida"]) { display: none !important; }
+  /* Lista de formas de pagamento adicionadas: cartões */
+  [id$="_WUCFormaPagamento_dgd"], [id$="_WUCFormaPagamento_dgd"] > tbody { display: block; width: 100% !important; border: 0 !important; }
+  [id$="_WUCFormaPagamento_dgd"] > tbody > tr.DataGridHeader { display: none; }
+  [id$="_WUCFormaPagamento_dgd"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(:has(input:not([type=hidden]):not([type=image]), select, textarea)) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; background: #f6f8fa; border-radius: 14px; margin: 0 0 8px; padding: 12px 14px;
+  }
+  [id$="_WUCFormaPagamento_dgd"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(:has(input:not([type=hidden]):not([type=image]), select, textarea)) > td {
+    display: block; width: auto; padding: 0; border: 0 !important; font-size: 16px; color: var(--texto); font-weight: 600;
+  }
+  [id$="_WUCFormaPagamento_dgd"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter) > td:is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(8)) { display: none; }
+  [id$="_WUCFormaPagamento_dgd"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter) > td:nth-child(4) { margin-left: auto; font-weight: 800; color: var(--verde); font-size: 18px; }
+  [id$="_WUCFormaPagamento_dgd"] > tbody > tr.DataGridFooter { display: flex; gap: 14px; padding: 4px; font-size: 14px; font-weight: 700; }
+  [id$="_WUCFormaPagamento_dgd"] > tbody > tr.DataGridFooter > td { padding: 0; border: 0 !important; background: transparent !important; }
+
+  /* ================= Botões de ação no fim da página (não fixos): em grade, todos visíveis ================= */
+  .tableERP > tbody > tr:has([id$="_btnGravar"]) > td {
+    order: 9;
+    display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: stretch; overflow: visible; white-space: normal !important;
+    background: #fff; border-radius: 16px; margin: 0; width: 100%; padding: 14px; box-shadow: var(--sombra);
+  }
+  .tableERP > tbody > tr:has([id$="_btnGravar"]) > td > * { min-width: 0; margin: 0 !important; }
+  .tableERP input[id$="_btnGravar"] {
+    grid-column: span 2; order: 0; width: 100%; min-width: 0; min-height: 58px; font-size: 19px; font-weight: 800;
+    background: var(--verde) !important; color: #fff !important; border: 0 !important; border-radius: 16px; box-shadow: 0 4px 12px rgba(31,122,61,.3);
+  }
+  .tableERP .BotoesNovo, .tableERP .btn-group > .btn, .tableERP a[id$="_btnImprimir"] {
+    width: 100%; min-width: 0; min-height: 58px; padding: 0 4px; font-size: 14px; font-weight: 700; background: #eef1f5 !important; color: var(--texto) !important;
+    border: 0 !important; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box;
+  }
+  /* Copiar e Imprimir vêm como "grupo de botões" (o botão + a setinha do menu): ficam lado a lado, na altura dos outros */
+  .tableERP > tbody > tr:has([id$="_btnGravar"]) > td { grid-auto-rows: 58px; }
+  .tableERP .btn-group { display: flex !important; position: relative; height: 58px; }
+  .tableERP .btn-group > .btn { flex: 1 1 0; width: auto; min-width: 0; height: 58px; min-height: 0; }
+  .tableERP .btn-group > .btn:nth-child(n+2) { flex: 0 0 38px; padding: 0; border-radius: 0 16px 16px 0; }
+  .tableERP .btn-group > .btn:has(+ .btn) { border-radius: 16px 0 0 16px; }
+  .tableERP .btn-group > .btn::after { display: none; }
+  /* Menus que abrem (Copiar, Imprimir): para cima, para não ficarem cortados no fim da página */
+  .tableERP > tbody > tr:has([id$="_btnGravar"]) .dropdown-menu { top: auto !important; bottom: 100% !important; transform: none !important; }
+
+  /* ================= Editar item: linha em edição vira cartão, com botões − e + na quantidade ================= */
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) {
+    display: flex; flex-wrap: wrap; gap: 8px; background: #fff; border: 2px solid var(--verde); border-radius: 14px; margin: 0 0 8px; padding: 12px 14px;
+  }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td {
+    display: block; padding: 0; border: 0 !important; width: auto; flex: 1 0 100%; font-size: 15px; text-align: left !important;
+  }
+  /* Em edição: some o que não se edita (Cód, Ref, Disp, Saldo, Total, Var, Custo, Margem, L.B.) */
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:is(:nth-child(1), :nth-child(2), :nth-child(5), :nth-child(7), :nth-child(8), :nth-child(10), :nth-child(11), :nth-child(12), :nth-child(13), :nth-child(14)) { display: none !important; }
+  /* Em edição: nome do produto, depois Quantidade, Tabela e Valor, cada um com seu rótulo */
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(3) { font-size: 18px !important; font-weight: 800; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(4) { flex: 0 0 auto; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:is(:nth-child(6), :nth-child(8), :nth-child(9))::before {
+    display: block; font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 5px;
+  }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(6)::before { content: "Quantidade"; font-size: 12px; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(8)::before { content: "Tabela de preço"; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(9)::before { content: "Valor unitário"; color: var(--suave); }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(6) { display: block; }
+  /* Em edição: botões salvar / descartar / excluir bem grandes */
+  [id$="_dgdProdutos"] td:nth-child(15) input[type="image"] {
+    width: 46px !important; height: 46px !important; padding: 11px; box-sizing: border-box; border-radius: 50%; background: #e8edf2; object-fit: contain;
+  }
+  [id$="_dgdProdutos"] td:nth-child(15) a { width: 46px; height: 46px; }
+  td:has(> .em-step) { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 0 100% !important; }
+  td:has(> .em-step)::before { flex: 1 0 100%; margin-bottom: 0 !important; }   /* rótulo "Quantidade" numa linha só dele: deixa o campo largo */
+  td:has(> .em-step) input { text-align: center; font-size: 24px !important; font-weight: 800; flex: 1 1 0; width: auto !important; min-width: 0; }
+  .em-step {
+    flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%; border: 0; background: #e8edf2; color: var(--texto, #1d2a33);
+    font-size: 30px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0;
+  }
+  .em-step:active { background: var(--verde, #1f7a3d); color: #fff; }
+  /* Valor unitário + Desc. %: os dois rótulos na mesma linha, os dois campos embaixo (sem vão no meio) */
+  [id$="_dgdProdutos"] td:nth-child(9):has(.em-desc) { display: grid !important; grid-template-columns: 1fr 38%; gap: 0 8px; align-items: end; }
+  [id$="_dgdProdutos"] td:nth-child(9):has(.em-desc)::before { grid-column: 1; grid-row: 1; margin-bottom: 4px !important; }
+  [id$="_dgdProdutos"] td:nth-child(9):has(.em-desc) > input[type="text"]:not([data-em-hide]) { grid-column: 1; grid-row: 2; width: 100% !important; min-width: 0; }
+  .em-desc { display: contents; }
+  .em-desc span { grid-column: 2; grid-row: 1; margin: 4px 2px 4px; font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+  .em-desc input { grid-column: 2; grid-row: 2; width: 100% !important; min-height: 56px; font-size: 20px; font-weight: 700; text-align: center; border: 0; border-radius: 12px; background: #eef1f5; box-sizing: border-box; }
+  /* Item em edição mais compacto: sem a linha da unidade (SC), menos espaço entre os blocos, botões − e + um pouco menores */
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) { gap: 4px; padding-top: 10px; padding-bottom: 10px; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(4) { display: none !important; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) .em-step { width: 48px; height: 48px; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:is(:nth-child(6), :nth-child(8), :nth-child(9))::before { margin: 2px 2px 3px; }
+
+  /* ================= Listas de escolha (Forma, Status, Vendedor...): caixa moderna, onde o navegador permite ================= */
+  @supports (appearance: base-select) {
+    .tableERP select, .tableERP select::picker(select) { appearance: base-select; }
+    .tableERP select::picker-icon { color: #6b7885; transition: rotate .2s; }
+    .tableERP select:open::picker-icon { rotate: 180deg; }
+    .tableERP select::picker(select) {
+      border: 0; border-radius: 16px; padding: 8px; margin-top: 6px; background: #fff; color: #1d2a33;
+      box-shadow: 0 10px 32px rgba(20,40,60,.25); max-height: 60vh;
+    }
+    .tableERP select option {
+      display: flex; align-items: center; padding: 14px 16px; border-radius: 12px; font-size: 18px; font-weight: 600; background: transparent; color: #1d2a33;
+    }
+    .tableERP select option::checkmark { display: none; }
+    .tableERP select option:hover, .tableERP select option:focus { background: #eef1f5; }
+    .tableERP select option:checked { background: #e6f4ea; color: #1f7a3d; font-weight: 800; }
+  }
+
+  /* Listas dentro de Forma de Pagamento / Frete: abrem do jeito normal do celular (garante que as opções apareçam) */
+  .PainelMaisOpcoes select, .PainelMaisOpcoes select::picker(select) { appearance: auto !important; }
+  .PainelMaisOpcoes select option { display: block !important; padding: revert !important; background: revert !important; color: revert !important; font-size: 18px; }
+
+  /* Caixa travada (só uma opção possível): cinza claro, sem seta, não abre */
+  .tableERP .RadComboBox[data-em-lock] { background: #f7f8fa !important; pointer-events: none; }
+  .tableERP .RadComboBox[data-em-lock] input.rcbInput { color: #98a3af !important; }
+  .tableERP .RadComboBox[data-em-lock] .rcbArrowCell a { background-image: none !important; }
+
+  [data-em-hide], [data-em-vazio] { display: none !important; }
+
+  /* Calendário que abre ao tocar na data: por cima de tudo e dentro da tela */
+  .datepicker-dropdown, .ui-datepicker, .bootstrap-datetimepicker-widget, .daterangepicker, .flatpickr-calendar { z-index: 2000000 !important; max-width: 96vw; font-size: 17px; }
+  .ui-datepicker { width: 92vw !important; }
+
+  /* ================= JANELAS (consulta de cliente, produtos...) ================= */
+  .modal[data-css] {
+    min-width: 0 !important; width: 94vw !important; max-width: 94vw !important;
+    left: 3vw !important; margin-left: 0 !important; transform: none !important;
+    max-height: 92vh; overflow-y: auto; border-radius: 18px; box-sizing: border-box;
+  }
+  /* Consulta de produtos: tipo de busca fica sempre em "Qualquer" (padrão); as opções somem */
+  [id$="_rblTipoChave"] { display: none !important; }
+  .modal[data-css] .modal-header { padding: 14px 16px 6px; }
+  .modal[data-css] .modal-title { font-size: 20px; font-weight: 800; }
+  .modal[data-css] .modal-body { padding: 8px 14px 16px; }
+  .modal[data-css] .close { font-size: 22px; padding: 8px 12px; }
+  .modal[data-css] .col-md-10.offset-md-1.d-flex { gap: 8px; flex-wrap: wrap; }
+  .modal[data-css] .btn-primary, .modal[data-css] input[type="submit"].btn { min-height: 48px; border-radius: 12px; font-weight: 700; }
+  .modal[data-css] input[type="text"], .modal[data-css] select {
+    width: 100% !important; box-sizing: border-box; min-height: 50px; font-size: 18px !important; padding: 8px 14px !important;
+    background: var(--campo, #f1f4f8) !important; border: 2px solid transparent !important; border-radius: 12px !important;
+  }
+  /* Lista de resultados (Telerik): cada resultado vira um cartão */
+  .modal .RadGrid, .modal .rgMasterTable { width: 100% !important; max-width: 100%; border: 0 !important; }
+  .modal .rgMasterTable, .modal .rgMasterTable > tbody { display: block; }
+  .modal .rgMasterTable > thead, .modal .rgMasterTable > colgroup, .modal .rgHeaderDiv { display: none !important; }
+  .modal .rgMasterTable > tbody > tr.rgRow, .modal .rgMasterTable > tbody > tr.rgAltRow {
+    display: flex; flex-wrap: wrap; gap: 2px 10px; background: #f6f8fa !important; border-radius: 14px; margin: 0 0 8px; padding: 12px 14px; cursor: pointer;
+  }
+  .modal .rgMasterTable > tbody > tr.rgRow > td, .modal .rgMasterTable > tbody > tr.rgAltRow > td {
+    display: block; border: 0 !important; padding: 0 !important; font-size: 15px; color: var(--suave, #6b7885); background: transparent !important; width: auto !important;
+  }
+  .modal .rgMasterTable td.rgExpandCol, .modal .rgMasterTable td.rgGroupCol { display: none !important; }
+  .modal .rgMasterTable td.rgExpandCol + td { font-size: 13px; }                                   /* código */
+  .modal .rgMasterTable td.rgExpandCol + td + td { flex: 1 0 100%; order: -1; font-size: 17px; font-weight: 800; color: var(--texto, #1d2a33); } /* nome */
+  .modal .rgPager, .modal .rgPager table, .modal .rgPager td { display: block; width: 100% !important; text-align: center; }
+  .modal .table-responsive { overflow: visible; }
+
+  /* Janela do cadastro de cliente por cima do pedido (tela cheia) */
+  body.em-modal-aberto { overflow: hidden !important; }
+  .em-modal { position: fixed; inset: 0; z-index: 2000001; background: #eef1f5; display: flex; flex-direction: column; }
+  .em-modal-barra { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: #fff; box-shadow: 0 2px 10px rgba(20,40,60,.12); font-size: 18px; }
+  .em-modal-barra > span { display: flex; align-items: center; gap: 12px; }
+  .em-modal-fora { font-size: 13px; color: #6b7885; text-decoration: underline; }
+  .em-modal-fechar { border: 0; border-radius: 999px; background: #1f7a3d; color: #fff; font-size: 16px; font-weight: 700; padding: 10px 18px; }
+  .em-modal-quadro { flex: 1 1 auto; width: 100%; border: 0; background: #eef1f5; }
+
+  /* Consulta de produtos: cada produto vira um cartão (o nome em destaque; código, marca etc. em cima de cada valor) */
+  [id$="_pnlConsultaProdutos"] .table-responsive { overflow: visible !important; }
+  [id$="_pnlConsultaProdutos"] table.datagrid, [id$="_pnlConsultaProdutos"] table.datagrid > tbody { display: block; width: 100% !important; border: 0 !important; }
+  [id$="_pnlConsultaProdutos"] table.datagrid > thead { display: none !important; }
+  [id$="_pnlConsultaProdutos"] table.datagrid > tbody > tr {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; background: #f6f8fa; border-radius: 14px; margin: 0 0 8px; padding: 12px 14px; border: 0 !important;
+  }
+  [id$="_pnlConsultaProdutos"] table.datagrid > tbody > tr > td { display: none; width: auto !important; padding: 0 !important; border: 0 !important; font-size: 15px; color: var(--texto, #1d2a33); text-align: left !important; }
+  [id$="_pnlConsultaProdutos"] table.datagrid > tbody > tr > td[data-em-v] { display: block; }
+  [id$="_pnlConsultaProdutos"] table.datagrid > tbody > tr > td[data-em-l]:not([data-em-titulo]):not([data-em-l=""])::before {
+    content: attr(data-em-l); display: block; font-size: 11px; font-weight: 700; color: #9aa6b2; text-transform: uppercase; letter-spacing: .04em;
+  }
+  [id$="_pnlConsultaProdutos"] table.datagrid > tbody > tr > td[data-em-titulo] { flex: 1 0 100%; order: -1; font-size: 17px; font-weight: 800; line-height: 1.25; }
+  [id$="_pnlConsultaProdutos"] table.datagrid > tbody > tr > td[data-em-titulo] a { font-size: 17px; font-weight: 800; }
+  [id$="_pnlConsultaProdutos"] table.datagrid > tbody > tr:has(> td[colspan]) { background: transparent; padding: 4px 0; justify-content: center; }
+}
+
+/* ============================================================================================
+   CADASTRO DE CLIENTES (CD_Clientes.aspx) - versão simplificada: só o essencial
+   Nome, CPF/CNPJ (+ consulta Sefaz), Fantasia, Inscrição, Endereço, Telefone e E-mail.
+   Tudo continua na página (só escondido), para o Gravar funcionar igual.
+   ============================================================================================ */
+@media (max-width: 820px) {
+  html.em-clientes {
+    --verde: #1f7a3d; --texto: #1d2a33; --suave: #6b7885; --campo: #f1f4f8;
+    --sombra: 0 1px 2px rgba(20,40,60,.06), 0 4px 14px rgba(20,40,60,.06);
+  }
+  html.em-clientes body, html.em-clientes main, html.em-clientes .animsition { background: #eef1f5 !important; color: var(--texto); }
+
+  /* Abas (Principal, Endereços, Dados adicionais...): viram uma faixa de botões que rola de lado */
+  html.em-clientes ul.nav-tabs.tabs-scrollable {
+    display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; border: 0; padding: 2px 0 10px; margin: 0; scrollbar-width: none;
+  }
+  html.em-clientes ul.nav-tabs.tabs-scrollable::-webkit-scrollbar { display: none; }
+  html.em-clientes ul.nav-tabs .nav-item { flex: 0 0 auto; margin: 0; }
+  html.em-clientes ul.nav-tabs .nav-link {
+    border: 0 !important; border-radius: 999px; background: #fff; padding: 10px 16px; font-size: 15px; font-weight: 600; color: var(--texto); white-space: nowrap; box-shadow: var(--sombra);
+  }
+  html.em-clientes ul.nav-tabs .nav-item.active .nav-link { background: var(--verde); color: #fff !important; }
+  html.em-clientes ul.nav-tabs .nav-item, html.em-clientes ul.nav-tabs .nav-item.active, html.em-clientes ul.nav-tabs .nav-link, html.em-clientes ul.nav-tabs .nav-link::after, html.em-clientes ul.nav-tabs .nav-item::after { border-bottom: 0 !important; box-shadow: none; }
+  html.em-clientes ul.nav-tabs .nav-link { box-shadow: var(--sombra) !important; }
+  html.em-clientes ul.nav-tabs.tabs-scrollable { position: relative !important; width: 100% !important; left: auto !important; top: auto !important; height: auto !important; min-height: 0 !important; }
+  html.em-clientes .form-group.row:has(> .col-12 > ul.nav-tabs) { display: block; margin: 0 0 10px; }
+  html.em-clientes .form-group.row:has(> .col-12 > ul.nav-tabs) > .col-12 { padding: 0; max-width: 100%; }
+  html.em-clientes .page-title-sm { display: block !important; line-height: 1.2; }
+  html.em-clientes [id$="_lblDescricaoClientesHeader"], html.em-clientes .row.mt-1.mb-1.ml-3 { display: none; }
+
+  /* Dentro da janela do pedido: sem o cabeçalho do sistema nem o título (a janela já tem o dela) */
+  html.em-clientes.em-embutido header.header, html.em-clientes.em-embutido .page-title-sm, html.em-clientes.em-embutido footer { display: none !important; }
+  html.em-clientes.em-embutido main { padding-top: 6px !important; }
+
+  /* Só estas abas: Principal, Endereços, Dados adicionais e Inscrições */
+  html.em-clientes.em-clientes ul.nav-tabs > li.nav-item:not([id$="_liPrincipal"]):not([id$="_liEnderecos"]):not([id$="_liDadosAdicionais"]):not([id$="_liInscricoes"]) { display: none !important; }
+  html.em-clientes .em-aba:not(:has(*)) { display: none; }
+
+  /* Cartão branco com tudo da aba aberta */
+  html.em-clientes .em-aba { background: #fff; border-radius: 16px; padding: 16px 14px 8px; box-shadow: var(--sombra); }
+  html.em-clientes .em-aba .form-group.row { display: block; margin: 0 0 12px; }
+  html.em-clientes .em-aba .form-group.row > * {
+    display: block; width: 100%; max-width: 100%; flex: none; margin-left: 0 !important; padding: 0 !important;
+  }
+  html.em-clientes .em-aba .d-flex, html.em-clientes .em-aba .d-inline-flex { display: flex !important; gap: 8px; align-items: center; }
+
+  /* Rótulos pequenos em cima de cada campo */
+  html.em-clientes .em-aba label.col-form-label, html.em-clientes .em-aba span.col-form-label {
+    font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; padding: 0 2px 5px !important; margin: 0;
+  }
+  html.em-clientes .em-aba legend { font-size: 16px; font-weight: 800; color: var(--texto); border: 0; margin: 18px 0 6px; padding: 0; width: auto; }
+  html.em-clientes .em-aba br { display: none; }
+
+  /* Campos grandes, cinza claro, iguais aos do pedido */
+  html.em-clientes .em-aba input.form-control, html.em-clientes .em-aba select.form-control {
+    width: 100% !important; max-width: 100% !important; box-sizing: border-box; height: 56px; min-height: 56px; font-size: 18px; font-weight: 600; padding: 8px 14px;
+    background: var(--campo); border: 2px solid transparent; border-radius: 12px; color: var(--texto); box-shadow: none; outline: 0;
+  }
+  html.em-clientes .em-aba input.form-control:focus, html.em-clientes .em-aba select.form-control:focus { background: #fff; border-color: var(--verde); }
+  html.em-clientes .em-aba .RadComboBox {
+    width: 100% !important; min-width: 0 !important; height: 56px; box-sizing: border-box; padding: 0 !important;
+    background: var(--campo) !important; border: 2px solid transparent !important; border-radius: 12px !important; display: block;
+  }
+  html.em-clientes .em-aba .RadComboBox table { width: 100% !important; height: 100% !important; table-layout: fixed; border: 0; }
+  html.em-clientes .em-aba .RadComboBox td { background: transparent !important; border: 0 !important; padding: 0 !important; vertical-align: middle; }
+  html.em-clientes .em-aba .RadComboBox td.rcbArrowCell { width: 44px !important; }
+  html.em-clientes .em-aba .RadComboBox input.rcbInput {
+    width: 100% !important; box-sizing: border-box; height: 100% !important; background: transparent !important; border: 0 !important;
+    font-size: 18px !important; font-weight: 600; color: var(--texto) !important; padding: 0 12px !important;
+  }
+  html.em-clientes .em-aba .RadComboBox .rcbArrowCell a {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M0 0h14L7 10z' fill='%236b7885'/%3E%3C/svg%3E") no-repeat center / 14px 10px !important;
+    font-size: 0 !important; display: block !important; width: 44px !important; height: 46px !important; border: 0 !important;
+  }
+  html.em-clientes .em-aba .RadComboBox .rcbArrowCell a::before, html.em-clientes .em-aba .RadComboBox .rcbArrowCell a::after { content: none !important; }
+
+  /* Pessoa Física / Jurídica: botões de escolha */
+  html.em-clientes .em-aba table.radio, html.em-clientes .em-aba table.radio tbody, html.em-clientes .em-aba table.radio tr { display: block; width: auto; }
+  html.em-clientes .em-aba table.radio td { display: inline-block; width: auto; padding: 0 !important; margin: 0 6px 6px 0; }
+  html.em-clientes .em-aba .radio input[type="radio"] { display: none !important; }
+  html.em-clientes .em-aba .radio label::before, html.em-clientes .em-aba .radio label::after { display: none !important; content: none !important; }
+  html.em-clientes .em-aba .radio label { display: inline-block; padding: 10px 22px; border-radius: 999px; background: var(--campo); font-size: 17px; font-weight: 600; margin: 0; color: var(--texto); }
+  html.em-clientes .em-aba .radio input:checked + label { background: var(--verde); color: #fff; }
+
+  /* Botão "Consultar no Sefaz" e busca de CEP */
+  html.em-clientes [id$="_lnkConsultarSefaz"] {
+    display: flex !important; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 52px; margin: 8px 0 0 !important; padding: 0 16px;
+    border: 0 !important; border-radius: 12px; background: #eef1f5 !important; color: var(--texto) !important; font-size: 16px; font-weight: 700; text-decoration: none;
+  }
+  /* Consultas por CPF/CNPJ (Sefaz e, na pessoa Jurídica, Receita Federal): um botão embaixo do outro, na largura toda */
+  html.em-clientes .em-aba [id$="_divConsultaCpfCnpj"] { flex-direction: column !important; align-items: stretch !important; gap: 8px; margin-top: 8px; }
+  html.em-clientes .em-aba [id$="_divConsultaCpfCnpj"] a.btn, html.em-clientes .em-aba [id$="_divConsultaCpfCnpj"] a {
+    display: flex !important; align-items: center; justify-content: center; gap: 6px; width: 100% !important; max-width: 100%; min-height: 52px; margin: 0 !important; padding: 0 16px;
+    border: 0 !important; border-radius: 12px; background: #eef1f5 !important; color: var(--texto) !important; font-size: 16px !important; font-weight: 700 !important; text-decoration: none; white-space: normal; box-sizing: border-box;
+  }
+  html.em-clientes [id$="_lnkBuscaCEP"] {
+    flex: 0 0 56px; width: 56px; height: 56px; margin: 0 !important; padding: 0; display: inline-flex !important; align-items: center; justify-content: center;
+    border: 0 !important; border-radius: 12px; background: var(--campo) !important; color: var(--texto) !important;
+  }
+
+  /* O que some (continua na página, só escondido): imagem, código, ativo, tipo, RG, sexo/nascimento, inscrição municipal,
+     documento exterior, atividade fiscal, contribuinte ICMS, ponto de referência, datas de cadastro */
+  html.em-clientes.em-clientes [id$="_divImagens"], html.em-clientes.em-clientes label:has(+ [id$="_divImagens"]),
+  html.em-clientes.em-clientes span.checkbox:has([id$="_chkAtivo"]),
+  html.em-clientes.em-clientes .em-aba > .form-group.row.align-items-end > .col-4,
+  html.em-clientes.em-clientes .form-group.row:has([id$="_chkCliente"]),
+  html.em-clientes.em-clientes [id$="_divDadosRG"], html.em-clientes.em-clientes [id$="_divDataNascSexo"],
+  html.em-clientes.em-clientes label:has(+ div > [id$="_txtInscricaoMunicipal"]), html.em-clientes.em-clientes div:has(> [id$="_txtInscricaoMunicipal"]),
+  html.em-clientes.em-clientes [id$="_lblDocumentoExterior"], html.em-clientes.em-clientes [id$="_divDocumentoExterior"],
+  html.em-clientes.em-clientes [id$="_lblAtividadeFiscal"], html.em-clientes.em-clientes [id$="_divAtividadeFiscal"],
+  html.em-clientes.em-clientes [id$="_divContribuinteICMS"],
+  html.em-clientes.em-clientes label:has(+ div > [id$="_txtPontoReferencia"]), html.em-clientes.em-clientes div:has(> [id$="_txtPontoReferencia"]),
+  html.em-clientes.em-clientes .form-group.row:has([id$="_lbldataCadastro"]),
+  html.em-clientes.em-clientes [id$="_btnImpressao"], html.em-clientes.em-clientes [id$="_btnConsultaCidadeExtensao"], html.em-clientes.em-clientes [id$="_lblIMP"] { display: none !important; }
+
+  /* Telefones e e-mails: botão Adicionar grande; itens em cartões */
+  html.em-clientes [id$="_gvwTelefones"], html.em-clientes [id$="_gvwEmail"] { display: block; width: 100% !important; border: 0 !important; }
+  html.em-clientes [id$="_gvwTelefones"] thead, html.em-clientes [id$="_gvwTelefones"] tbody, html.em-clientes [id$="_gvwTelefones"] tr, html.em-clientes [id$="_gvwTelefones"] th, html.em-clientes [id$="_gvwTelefones"] td,
+  html.em-clientes [id$="_gvwEmail"] thead, html.em-clientes [id$="_gvwEmail"] tbody, html.em-clientes [id$="_gvwEmail"] tr, html.em-clientes [id$="_gvwEmail"] th, html.em-clientes [id$="_gvwEmail"] td { display: block; width: 100% !important; border: 0 !important; padding: 0; }
+  html.em-clientes [id$="_gvwTelefones"] thead tr.d-none, html.em-clientes [id$="_gvwEmail"] thead tr.d-none { display: none !important; }
+  html.em-clientes [id$="_gvwTelefones_lnkAddItem"], html.em-clientes [id$="_gvwEmail_lnkAddItem"] {
+    display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 0 !important; border: 0 !important; border-radius: 12px;
+    background: #eef1f5 !important; color: var(--texto) !important; font-size: 16px; font-weight: 700; text-decoration: none;
+  }
+  html.em-clientes [id$="_gvwTelefones"] tbody tr:not(:has(> td[colspan])), html.em-clientes [id$="_gvwEmail"] tbody tr:not(:has(> td[colspan])) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; background: #f6f8fa; border-radius: 12px; padding: 10px 12px; margin-top: 8px;
+  }
+  html.em-clientes [id$="_gvwTelefones"] tbody tr:not(:has(> td[colspan])) > td, html.em-clientes [id$="_gvwEmail"] tbody tr:not(:has(> td[colspan])) > td { width: auto !important; font-size: 16px; font-weight: 600; }
+  html.em-clientes [id$="_gvwTelefones"] td[colspan], html.em-clientes [id$="_gvwEmail"] td[colspan] { font-size: 14px; color: var(--suave); padding: 8px 2px; }
+
+  /* Botões do fim da página: Gravar grande, depois Novo, Consultar, Excluir */
+  html.em-clientes [id$="_uppBotoes"] .col-12.text-center { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #fff; border-radius: 16px; padding: 14px; box-shadow: var(--sombra); }
+  html.em-clientes [id$="_uppBotoes"] input.btn { width: 100%; min-width: 0; min-height: 56px; margin: 0 !important; border: 0; border-radius: 16px; font-size: 15px; font-weight: 700; background: #eef1f5; color: var(--texto); }
+  html.em-clientes [id$="_btnGravar"] { grid-column: 1 / -1; min-height: 58px !important; font-size: 19px !important; font-weight: 800 !important; background: var(--verde) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(31,122,61,.3); }
+  html.em-clientes [id$="_uppBotoes"] { margin-top: 12px; }
+  html.em-clientes [id$="_uppBotoes"] .form-group.row { margin: 0 !important; display: block; }
+}
+
+/* ============================================================================================
+   CONSULTA DE PEDIDOS (CL_Pedidos.aspx) - filtros num cartão e pedidos em cartões
+   ============================================================================================ */
+@media (max-width: 820px) {
+  html.em-consulta {
+    --verde: #1f7a3d; --texto: #1d2a33; --suave: #6b7885; --campo: #f1f4f8;
+    --sombra: 0 1px 2px rgba(20,40,60,.06), 0 4px 14px rgba(20,40,60,.06);
+  }
+  html.em-consulta body, html.em-consulta main, html.em-consulta .animsition { background: #eef1f5 !important; color: var(--texto); }
+  html.em-consulta .page-title-sm { display: block !important; font-size: 24px !important; font-weight: 800; padding: 10px 14px 4px; }
+  html.em-consulta .scroll-container, html.em-consulta footer { display: none !important; }
+  html.em-consulta, html.em-consulta body { overflow-x: clip !important; max-width: 100vw !important; }
+
+  /* ---- Filtros: um cartão branco, rótulo pequeno em cima de cada campo ---- */
+  html.em-consulta main .container { max-width: 100% !important; margin: 0 12px 12px; width: auto !important; background: #fff; border-radius: 16px; padding: 16px 14px 8px; box-shadow: var(--sombra); box-sizing: border-box; }
+  html.em-consulta main .container .form-group.row { display: block; margin: 0 0 12px; }
+  html.em-consulta main .container .form-group.row > * { display: block; width: 100%; max-width: 100%; flex: none; margin-left: 0 !important; padding: 0 !important; }
+  html.em-consulta main .container .d-flex, html.em-consulta main .container .d-inline-flex { display: flex !important; gap: 8px; align-items: center; }
+  html.em-consulta main .container label.col-form-label { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; padding: 0 2px 5px !important; margin: 0; }
+  html.em-consulta main .container input.form-control, html.em-consulta main .container select.form-control {
+    width: 100% !important; max-width: 100% !important; box-sizing: border-box; height: 56px; min-height: 56px; font-size: 18px; font-weight: 600; padding: 8px 14px;
+    background: var(--campo); border: 2px solid transparent; border-radius: 12px; color: var(--texto); box-shadow: none; outline: 0;
+  }
+  html.em-consulta main .container input.form-control:focus { background: #fff; border-color: var(--verde); }
+  html.em-consulta main .container .RadComboBox {
+    width: 100% !important; min-width: 0 !important; height: 56px; box-sizing: border-box; padding: 0 !important;
+    background: var(--campo) !important; border: 2px solid transparent !important; border-radius: 12px !important; display: block;
+  }
+  html.em-consulta main .container .d-inline-flex > .RadComboBox { flex: 1 1 0; width: auto !important; }
+  html.em-consulta main .container .RadComboBox table { width: 100% !important; height: 100% !important; table-layout: fixed; border: 0; }
+  html.em-consulta main .container .RadComboBox td { background: transparent !important; border: 0 !important; padding: 0 !important; vertical-align: middle; }
+  html.em-consulta main .container .RadComboBox td.rcbArrowCell { width: 44px !important; }
+  html.em-consulta main .container .RadComboBox input.rcbInput { width: 100% !important; box-sizing: border-box; height: 100% !important; background: transparent !important; border: 0 !important; font-size: 18px !important; font-weight: 600; color: var(--texto) !important; padding: 0 12px !important; }
+  html.em-consulta main .container .RadComboBox .rcbArrowCell a {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M0 0h14L7 10z' fill='%236b7885'/%3E%3C/svg%3E") no-repeat center / 14px 10px !important;
+    font-size: 0 !important; display: block !important; width: 44px !important; height: 46px !important; border: 0 !important;
+  }
+  html.em-consulta main .container .RadComboBox .rcbArrowCell a::before, html.em-consulta main .container .RadComboBox .rcbArrowCell a::after { content: none !important; }
+  /* Botões pequenos ao lado dos campos (>>, lupa): quadrados */
+  html.em-consulta main .container .d-inline-flex > a.btn, html.em-consulta main .container .d-inline-flex > .btn {
+    flex: 0 0 56px; width: 56px; height: 56px; margin: 0 !important; padding: 0; display: inline-flex !important; align-items: center; justify-content: center;
+    border: 0 !important; border-radius: 12px; background: var(--campo) !important; color: var(--texto) !important;
+  }
+  /* Período: duas datas lado a lado, opções embaixo */
+  html.em-consulta main .container .flex-gap-center { display: grid !important; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  html.em-consulta main .container .flex-gap-center > label.col-form-label { padding: 0 !important; text-transform: none; font-size: 15px; }
+  html.em-consulta main .container .flex-gap-center > table { grid-column: 1 / -1; }
+  /* Cada data: a caixa e o ícone do calendário lado a lado, na mesma linha */
+  html.em-consulta main .container .flex-gap-center > :not(label):not(table):not(input) { display: flex !important; flex-wrap: nowrap !important; align-items: stretch; min-width: 0; width: 100%; }
+  html.em-consulta main .container .flex-gap-center > :not(label):not(table):not(input) input { flex: 1 1 auto !important; width: auto !important; min-width: 0; border-radius: 12px 0 0 12px !important; }
+  html.em-consulta main .container .flex-gap-center > :not(label):not(table):not(input) > :not(input) {
+    flex: 0 0 auto; display: flex !important; align-items: center; justify-content: center; height: 56px; min-width: 48px; box-sizing: border-box; padding: 0 12px;
+    border: 0 !important; border-radius: 0 12px 12px 0 !important; background: var(--campo) !important; margin: 0 !important;
+  }
+  /* Opções (Todos / Compra / Venda ...): botões de escolha */
+  html.em-consulta main .container table.radio, html.em-consulta main .container table.radio tbody, html.em-consulta main .container table.radio tr { display: block; width: auto; }
+  html.em-consulta main .container table.radio td { display: inline-block; width: auto; padding: 0 !important; margin: 0 6px 6px 0; }
+  html.em-consulta main .container .radio input[type="radio"] { display: none !important; }
+  html.em-consulta main .container .radio label::before, html.em-consulta main .container .radio label::after { display: none !important; content: none !important; }
+  html.em-consulta main .container .radio label { display: inline-block; padding: 10px 20px; border-radius: 999px; background: var(--campo); font-size: 16px; font-weight: 600; margin: 0; color: var(--texto); }
+  html.em-consulta main .container .radio input:checked + label { background: var(--verde); color: #fff; }
+  /* Mais Opções, Pesquisar, Novo */
+  html.em-consulta [id$="_lnkMaisOpcoesConsulta"] { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0 !important; border-radius: 12px; background: #eef1f5 !important; color: var(--texto) !important; font-weight: 700; }
+  html.em-consulta main .container .form-group.row:has(> .col-md-12.text-center) > .col-md-12 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  html.em-consulta [id$="_btnPesquisar"]:not([id*="modal"]):not([id*="Modal"]) { min-height: 58px; border: 0; border-radius: 16px; font-size: 18px; font-weight: 800; background: var(--verde) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(31,122,61,.3); }
+  html.em-consulta [id$="_btnNovo"] { min-height: 58px; border: 0; border-radius: 16px; font-size: 18px; font-weight: 700; background: #eef1f5 !important; color: var(--texto) !important; }
+
+  /* ---- Lista de pedidos: cada pedido vira um cartão ---- */
+  html.em-consulta main .container-fluid { padding: 0 12px !important; }
+  html.em-consulta table[id$="_gvwPedidos"], html.em-consulta table[id$="_gvwPedidos"] > tbody { display: block; width: 100% !important; border: 0 !important; background: transparent; }
+  html.em-consulta table[id$="_gvwPedidos"] > thead { display: none; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; background: #fff; border-radius: 16px; padding: 12px 14px; margin: 0 0 10px; box-shadow: var(--sombra); border: 0;
+  }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr > td { display: block; width: auto; border: 0 !important; padding: 0 !important; font-size: 14px; color: var(--suave); background: transparent !important; white-space: normal; }
+  /* Nº (esquerda) e valor (direita) */
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(1) { order: 1; flex: 1 1 auto; font-size: 20px; font-weight: 800; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(1) a { color: var(--texto); text-decoration: none; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(1) a::before { content: "Pedido "; font-weight: 600; font-size: 14px; color: var(--suave); }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(15) { order: 2; font-size: 20px; font-weight: 800; color: var(--verde); text-align: right; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(15)::before { content: "R$ "; font-size: 13px; font-weight: 600; }
+  /* Cliente */
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(4) { order: 3; flex: 0 0 100%; font-size: 16px; font-weight: 700; color: var(--texto); }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(4) a { margin-left: 6px; }
+  /* Data · Cidade/UF · Vendedor */
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(2) { order: 4; margin-right: 10px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(5) { order: 5; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(5)::after { content: "/"; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(6) { order: 6; margin-right: 10px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(7) { order: 7; }
+  /* Status, situação e ações */
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(9) { order: 8; flex: 0 0 auto; margin: 6px 6px 0 0; padding: 4px 12px !important; border-radius: 999px; background: #e8f1fb !important; color: #1c5fa8; font-weight: 700; font-size: 13px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10) { order: 9; margin-top: 6px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(11) { order: 10; margin: 6px 0 0 auto; font-size: 20px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(17) { order: 11; margin: 6px 0 0 14px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(18) { display: none; }   /* caixa de seleção: some (continua na página) */
+  /* Sem uso no celular: Cod, N.Op., Transportador, Ex, NF, Obs. */
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:is(:nth-child(3), :nth-child(8), :nth-child(12), :nth-child(13), :nth-child(14), :nth-child(16)) { display: none; }
+  html.em-consulta table[id$="_gvwPedidos"] td[data-em-x], html.em-consulta table[id$="_gvwPedidos"] span.checkbox { display: none !important; }   /* colunas sem uso e caixas de seleção (marcadas pelo nome da coluna) */
+  /* Rodapé da lista (quantidade, total, Faturar): some, fica só a listagem */
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[style] { display: none !important; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[style] { background: #fff; gap: 4px 14px; font-size: 15px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[style] > td { display: none; color: var(--texto); font-weight: 700; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[style] > td:is(:nth-child(4), :nth-child(9), :nth-child(15), :nth-child(17)) { display: block; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[style] > td:nth-child(9) { margin-left: auto; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[style] > td:nth-child(9) br, html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[style] > td:nth-child(15) br { display: none; }
+
+  /* ---- Ações em lote (Relatórios, Alterar Status, Faturar...) ---- */
+  html.em-consulta [id$="_divOpcaoExpedicao"] > .col-12 { background: #fff; border-radius: 16px; padding: 14px; box-shadow: var(--sombra); }
+  html.em-consulta [id$="_divOpcaoExpedicao"] table, html.em-consulta [id$="_divOpcaoExpedicao"] tbody { display: block; width: 100% !important; float: none !important; }
+  html.em-consulta [id$="_divOpcaoExpedicao"] tr { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  html.em-consulta [id$="_divOpcaoExpedicao"] td { display: block; flex: 1 1 100%; padding: 0 !important; }
+  html.em-consulta [id$="_divOpcaoExpedicao"] td table, html.em-consulta [id$="_divOpcaoExpedicao"] td table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  html.em-consulta [id$="_divOpcaoExpedicao"] td td { flex: 0 1 auto; }
+  html.em-consulta [id$="_divOpcaoExpedicao"] input.btn { width: 100% !important; min-height: 50px; border: 0; border-radius: 12px; background: #eef1f5 !important; color: var(--texto) !important; font-size: 16px; font-weight: 700; }
+  html.em-consulta [id$="_divOpcaoExpedicao"] select, html.em-consulta [id$="_divOpcaoExpedicao"] input[type="datetime"], html.em-consulta [id$="_divOpcaoExpedicao"] .RadComboBox {
+    width: 100% !important; min-height: 50px; box-sizing: border-box; font-size: 16px; font-weight: 600; background: var(--campo) !important; border: 2px solid transparent; border-radius: 12px; padding: 8px 12px;
+  }
+  html.em-consulta [id$="_divOpcaoExpedicao"] td:has(> span[data-tooltip]) { display: none; }
+
+  /* Filtros que ficam: Empresa, Período, Cliente, Vendedor, Transportador, Tipo, Situação, Opção, Status (e os de "Mais Opções").
+     Somem (continuam na página): Número, Número de Origem, Expedição e Rota. */
+  html.em-consulta main .container .form-group.row:has([id$="_txtNumero"]),
+  html.em-consulta main .container .form-group.row:has([id$="_txtCodExpedicao"]),
+  html.em-consulta main .container [id$="_divRota"],
+  html.em-consulta main .container .form-group.row:has([id$="_lnkMaisOpcoesConsulta"]),
+  html.em-consulta main .container [id$="_rblTipoPeriodo"],
+  html.em-consulta main .container label:has(+ div > [id$="_rblTipo"]),
+  html.em-consulta main .container div:has(> [id$="_rblTipo"]) { display: none !important; }   /* Tipo (Todos/Compra/Venda): fica sempre Venda (o padrão) */   /* Emissão / Data Entrega: fica sempre Emissão (o padrão) */
+  /* Ações em lote (Relatórios, Alterar Status/Data/Banco, Gerar Expedição...): somem, fica só a listagem de pedidos */
+  html.em-consulta [id$="_divOpcaoExpedicao"] { display: none !important; }
+  /* Relatório de Itens (e a Ordem do relatório / Analítico) some das ações em lote */
+  html.em-consulta [id$="_divOpcaoExpedicao"] tr:has([id$="_btnRelatorioItens"]) { display: none !important; }
+  /* Barra "Filtros": os filtros ficam recolhidos; tocar na barra abre/fecha (Pesquisar e Novo ficam sempre à vista) */
+  html.em-consulta .em-filtros-barra {
+    display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin: 0 0 12px; padding: 0 16px; border-radius: 12px;
+    background: #eef1f5; color: var(--texto); font-size: 17px; font-weight: 700; cursor: pointer; user-select: none;
+  }
+  html.em-consulta .em-filtros-barra::after { content: "›"; font-size: 26px; line-height: 20px; color: #9aa6b2; }
+  html.em-consulta.em-filtros-abertos .em-filtros-barra::after { content: "⌄"; line-height: 14px; }
+  html.em-consulta:not(.em-filtros-abertos) main .container .form-group.row:not(:has([id$="_btnPesquisar"])) { display: none !important; }
+}
+`;
+
+  if (typeof GM_addStyle === 'function') {
+    GM_addStyle(CSS);
+  } else {
+    const s = document.createElement('style');
+    s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  // Página de cadastro de clientes: liga o visual simplificado (as regras ficam em html.em-clientes)
+  if (/CD_Clientes\.aspx/i.test(location.pathname)) document.documentElement.classList.add('em-clientes');
+
+  // Consulta de pedidos: liga o visual em cartões (regras em html.em-consulta)
+  if (/CL_Pedidos\.aspx/i.test(location.pathname)) document.documentElement.classList.add('em-consulta');
+
+  // Cadastro aberto dentro da janela do pedido (iframe)
+  if (window.top !== window.self && /CD_Clientes\.aspx/i.test(location.pathname)) document.documentElement.classList.add('em-embutido');
+
+  // Abre o cadastro de cliente numa janela por cima do pedido (celular); no computador continua abrindo numa guia nova
+  function abrirCadastro(url, titulo) {
+    if (document.querySelector('.em-modal')) return;
+    const ov = document.createElement('div');
+    ov.className = 'em-modal';
+    ov.innerHTML = '<div class="em-modal-barra"><b></b><span><a class="em-modal-fora" target="_blank" rel="noopener">Abrir em guia</a><button type="button" class="em-modal-fechar">Fechar</button></span></div><iframe class="em-modal-quadro"></iframe>';
+    ov.querySelector('b').textContent = titulo || 'Novo cliente';
+    ov.querySelector('.em-modal-fora').href = url;
+    const fr = ov.querySelector('iframe');
+    // Páginas sem o script (consultas, relatórios...): esconde o cabeçalho e o rodapé do sistema dentro da janela
+    fr.addEventListener('load', () => {
+      try {
+        const d = fr.contentDocument;
+        if (!d || !d.head || d.getElementById('em-embutido-css')) return;
+        const st = d.createElement('style');
+        st.id = 'em-embutido-css';
+        st.textContent = 'header.header, .page-title-sm, footer, .scroll-container { display: none !important; } main { padding-top: 6px !important; margin-top: 0 !important; } body, main, .animsition { background: #eef1f5 !important; }';
+        d.head.appendChild(st);
+      } catch (_) { /* outro endereço: deixa como veio */ }
+    });
+    fr.src = url;
+    ov.querySelector('.em-modal-fechar').addEventListener('click', () => { ov.remove(); document.body.classList.remove('em-modal-aberto'); });
+    document.body.appendChild(ov);
+    document.body.classList.add('em-modal-aberto');
+  }
+
+  // Toda página que o sistema abre em guia nova (links com target=_blank e window.open) abre nessa janela, no celular
+  const ehPaginaDoSistema = (u) => {
+    try { const x = new URL(u, location.href); return x.origin === location.origin && /\.aspx/i.test(x.pathname); } catch (_) { return false; }
+  };
+  if (window.top === window.self && /CD_Pedidos\.aspx|CL_Pedidos\.aspx/i.test(location.pathname)) {
+    const Wo = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+    const abrirOrig = Wo.open;
+    Wo.open = function (url, ...resto) {
+      if (window.matchMedia('(max-width: 820px)').matches && url && ehPaginaDoSistema(url) && !document.querySelector('.em-modal')) {
+        abrirCadastro(new URL(url, location.href).href, 'Janela');
+        return null;
+      }
+      return abrirOrig.call(this, url, ...resto);
+    };
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || !window.matchMedia('(max-width: 820px)').matches) return;
+      const a = e.target.closest && e.target.closest('a[target="_blank"][href]');
+      if (!a || a.classList.contains('em-modal-fora') || !ehPaginaDoSistema(a.getAttribute('href'))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      abrirCadastro(a.href, (a.title || a.textContent || '').replace(/\s+/g, ' ').trim() || 'Janela');
+    }, true);
+  }
+
+  // ---- Botões − e + na quantidade (só cria botões ao lado do campo; não mexe no HTML do sistema) ----
+  const AJUSTAR_PARCELAS = false;   // DESLIGADO (testes no celular): forma "A Prazo" escolhendo "Condição Pgto" sozinha podia recarregar a área do pagamento sem parar
+  let ultimaParcela = 0, ultimaDetalhada = 0;
+  let pagAnt = null, statusAtivo = false;
+  const mq = window.matchMedia('(max-width: 820px)');
+  const num = (v) => { const n = parseFloat(String(v || '').trim().replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  const fmt = (n) => n.toFixed(2).replace('.', ',');
+
+  // ---- Desconto por item (campo Desc. % ao lado do valor unitário); o desconto geral do sistema fica como é.
+  const arred = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const brl = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const idxDe = (el) => { const m = /_(\d+)$/.exec(el.id); return m ? +m[1] : -1; };
+  const baseItens = {};   // valor unitário original de cada item (de onde o desconto é medido)
+  // A base também fica guardada na sessão do navegador: se a página recarregar no meio (ex.: depois do aviso do sistema), o % não "zera"
+  const BASE_KEY = 'em-base:' + location.pathname + location.search;
+  let baseSalva = '';
+  try {
+    // Só aproveita a memória guardada quando a página está se recarregando dela mesma (a tela veio da própria tela, como depois de gravar um item).
+    // Abrindo o pedido de novo (menu, outra tela), começa limpo: nunca herda valores de outro pedido.
+    let mesma = false;
+    try { mesma = !!document.referrer && new URL(document.referrer).pathname === location.pathname; } catch (_) { /* sem referência */ }
+    const s = JSON.parse(sessionStorage.getItem(BASE_KEY) || 'null');
+    if (mesma && s && Date.now() - s.t < 30 * 60 * 1000) Object.assign(baseItens, s.d);   // vale por 30 minutos
+    else sessionStorage.removeItem(BASE_KEY);
+  } catch (_) { /* sem armazenamento: só em memória */ }
+  function salvarBase() {
+    try {
+      const j = JSON.stringify(baseItens);
+      if (j === baseSalva) return;
+      baseSalva = j;
+      sessionStorage.setItem(BASE_KEY, JSON.stringify({ t: Date.now(), d: baseItens }));
+    } catch (_) { /* tudo bem */ }
+  }
+
+  function lerItens() {
+    const out = [], cont = {};
+    document.querySelectorAll('[id$="_dgdProdutos"] [id*="_lblValorTotal_"]').forEach((sp) => {
+      const tr = sp.closest('tr'), n = idxDe(sp);
+      if (!tr || n < 0) return;
+      const edU = tr.querySelector('input[id*="_txtValorEditar_"]');
+      const edQ = tr.querySelector('input[id*="_txtQuantidadeEditar_"]');
+      const lq = tr.querySelector('[id$="_lblQuantidade_' + n + '"]');
+      const lv = tr.querySelector('[id$="_lblValor_' + n + '"]');
+      const a = tr.querySelector('a[id*="_hylCodProdutos_"]');
+      const cod = a ? a.textContent.trim() : String(n);
+      cont[cod] = (cont[cod] || 0) + 1;
+      out.push({
+        n, ed: !!edU, key: cod + '#' + cont[cod],
+        q: num(edQ ? edQ.value : lq && lq.textContent),
+        unit: num(edU ? edU.value : lv && lv.textContent),
+        tot: num(sp.textContent),
+      });
+    });
+    return out;
+  }
+
+  const maxDesc = {};   // desconto máximo (%) por produto, aprendido quando o sistema recusa um desconto grande
+  let cancelarEdit = false;   // depois de um desconto recusado, o item volta ao valor gravado (descarta a edição) quando o aviso é fechado
+
+  // O sistema recusou o desconto (aviso "Liberação"): guarda o limite do produto
+  function erroDeDesconto() {
+    // Busca só nos textos da página pelo próprio navegador (rápido, sem varrer elemento por elemento) e confere se o aviso está visível
+    let el = null;
+    try {
+      const r = document.evaluate("//text()[contains(., 'Desconto no item maior que o permitido')]", document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+      for (let i = 0; i < r.snapshotLength && !el; i++) {
+        const p = r.snapshotItem(i).parentElement;
+        if (p && p.getClientRects().length > 0) el = p;
+      }
+    } catch (_) { /* sem busca: deixa passar */ }
+    if (!el) return null;
+    const t = el.textContent.replace(/\s+/g, ' ');
+    const p = /Produto\s+(\d+)/i.exec(t), m = /M[aá]ximo\s*\(%\)\s*:\s*([\d.,]+)/i.exec(t);
+    if (p && m) maxDesc[p[1]] = m[1].includes(',') ? num(m[1]) : parseFloat(m[1]);
+    return { prod: p && p[1] };
+  }
+
+  // Lista de itens: guarda o valor original de cada um (para o Desc. % do item) e,
+  // se o sistema recusar um desconto grande, descarta a edição quando o aviso fechar (o item volta ao valor gravado)
+  function acompanharItens() {
+    if (!document.querySelector('[id$="_dgdProdutos"]')) return;
+    const itens = lerItens();
+    const chaves = new Set(itens.map((x) => x.key));
+    // Só tira da memória o item que saiu da lista; lista vazia (tela se refazendo) não apaga nada
+    if (itens.length) Object.keys(baseItens).forEach((k) => { if (!chaves.has(k)) delete baseItens[k]; });
+    // Valor atual acima do "original" guardado = o original estava velho: o valor atual passa a ser a base
+    itens.forEach((x) => { if (!(x.key in baseItens) || x.unit > baseItens[x.key]) baseItens[x.key] = x.unit; });
+    salvarBase();
+    const emEdicao = document.querySelector('[id$="_dgdProdutos"] input[id*="_txtValorEditar_"]');
+    if (emEdicao || cancelarEdit) {
+      if (erroDeDesconto()) cancelarEdit = true;
+      else if (cancelarEdit) {
+        cancelarEdit = false;
+        const cn = emEdicao && emEdicao.closest('tr').querySelector('a[id*="_lnkCancelar_"]');
+        if (cn) cn.click();
+      }
+    }
+  }
+
+  function enhance() {
+    if (!mq.matches) return;
+    acompanharItens();
+    document.querySelectorAll('[id$="_dgdProdutos"] input[type="text"][id*="uantidade"]').forEach((inp) => {
+      if (inp.dataset.emStep) return;
+      inp.dataset.emStep = '1';
+      let timer = null;
+      const mk = (txt, delta) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'em-step';
+        b.textContent = txt;
+        b.addEventListener('click', (e) => {
+          e.preventDefault();
+          inp.value = fmt(Math.max(0, num(inp.value) + delta));
+          clearTimeout(timer);   // avisa o sistema só depois de parar de clicar
+          timer = setTimeout(() => {
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+          }, 700);
+        });
+        return b;
+      };
+      inp.insertAdjacentElement('beforebegin', mk('−', -1));
+      inp.insertAdjacentElement('afterend', mk('+', 1));
+    });
+
+    // Desconto em % ao lado do Valor unitário (item em edição). Os dois campos se acompanham:
+    // mexer no % calcula o valor; mexer no valor mostra o %. Ao sistema sempre vai a edição do VALOR.
+    document.querySelectorAll('[id$="_dgdProdutos"] > tbody > tr > td:nth-child(9) input[type="text"]:not([data-em-desc])').forEach((vi) => {
+      if (vi.closest('tr').classList.contains('DataGridHeader')) return;
+      vi.dataset.emDesc = '1';
+      const td = vi.closest('td');
+      const base0 = num(vi.value);
+      const n = idxDe(vi);
+      // Base do desconto: o valor ORIGINAL do item (o mesmo do desconto geral), para o % mostrar o que já foi aplicado
+      const baseAtual = () => { const it = lerItens().find((x) => x.n === n); return it && baseItens[it.key] > 0 ? baseItens[it.key] : base0; };
+      const box = document.createElement('div');
+      box.className = 'em-desc';
+      box.innerHTML = '<span>Desc. %</span><input type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">';
+      const pi = box.querySelector('input');
+      pi.dataset.emDesc = '1';   // sem isso o próprio campo novo seria tratado como "valor unitário" e criaria outro, sem parar
+      td.appendChild(box);
+      // qualquer outra caixa vazia da célula (a que sobrava ao lado) some
+      td.querySelectorAll('input[type="text"]').forEach((o) => { if (o !== vi && o !== pi && !o.value) o.setAttribute('data-em-hide', '1'); });
+      const avisa = () => {
+        vi.dispatchEvent(new Event('input', { bubbles: true }));
+        vi.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const mostra = () => {
+        const base = baseAtual();
+        if (!(base > 0)) return;
+        const p = (1 - num(vi.value) / base) * 100;
+        pi.value = Math.abs(p) < 0.005 ? '' : fmt(p);
+      };
+      let t = null;
+      pi.addEventListener('input', () => {
+        const base = baseAtual();
+        if (!(base > 0)) return;
+        vi.value = fmt(Math.max(0, base * (1 - num(pi.value) / 100)));
+        clearTimeout(t);
+        t = setTimeout(avisa, 600);
+      });
+      vi.addEventListener('input', () => { if (document.activeElement === vi) mostra(); });
+      vi.addEventListener('change', () => { if (document.activeElement !== pi) mostra(); });
+      mostra();
+    });
+
+    // Forma de pagamento: o visual só trabalha com a "Detalhada" (com Adicionar e lista de formas). A escolha Simples/Detalhada fica escondida,
+    // então garante que a Detalhada esteja marcada (no app novo ela pode vir como Simples, sem as formas e sem o botão Adicionar).
+    document.querySelectorAll('[id$="_rblTipoFormaPagamento"]').forEach((g) => {
+      const det = Array.from(g.querySelectorAll('input[type="radio"]')).find((i) => {
+        const lb = g.querySelector('label[for="' + i.id + '"]');
+        return lb && /detalhad/i.test(lb.textContent);
+      });
+      if (det && !det.checked && Date.now() - ultimaDetalhada > 6000) { ultimaDetalhada = Date.now(); det.click(); }
+    });
+
+    // Forma "A Prazo": esconde a escolha do tipo de parcelas (Vencimento / Condição Pgto / Intervalo Dias / Personalizada)
+    // e deixa selecionado "Condição Pgto", para só escolher a condição.
+    // Status automático (a caixa fica escondida): sem pagamento adicionado = Aberto; com pagamento adicionado = Faturar.
+    // Só começa a valer depois que um pagamento é adicionado/removido nesta tela, e nunca mexe em outro status (ex.: Finalizado).
+    const stSel = document.querySelector('select[id$="_drlStatus"]');
+    const pgGrid = document.querySelector('[id$="_WUCFormaPagamento_dgd"]');
+    if (stSel && pgGrid) {
+      const temPag = !!pgGrid.querySelector(':scope > tbody > tr:not(.DataGridHeader):not(.DataGridFooter)');
+      if (pagAnt !== null && temPag !== pagAnt) statusAtivo = true;
+      pagAnt = temPag;
+      if (statusAtivo && (stSel.value === '0' || stSel.value === '3')) {
+        const alvoSt = temPag ? '3' : '0';
+        // Só ajusta o valor (sem disparar a troca do sistema): o Gravar envia o status escolhido
+        if (stSel.value !== alvoSt && Array.from(stSel.options).some((o) => o.value === alvoSt)) stSel.value = alvoSt;
+      }
+    }
+    // Consulta de produtos: rotula as células com o nome da coluna e marca as que têm conteúdo (para o visual em cartões)
+    document.querySelectorAll('[id$="_pnlConsultaProdutos"] table.datagrid').forEach((t) => {
+      const rot = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+      if (!rot.length) return;
+      t.querySelectorAll(':scope > tbody > tr').forEach((tr) => {
+        Array.from(tr.children).forEach((td, i) => {
+          if (td.tagName !== 'TD' || td.hasAttribute('colspan')) return;
+          const r = rot[i] || '';
+          if (td.getAttribute('data-em-l') !== r) td.setAttribute('data-em-l', r);
+          td.toggleAttribute('data-em-v', !!(td.textContent.trim() || td.querySelector('a, img, input, i')));
+          td.toggleAttribute('data-em-titulo', /^descri/i.test(r));
+        });
+        if (tr.querySelector(':scope > td[colspan]')) tr.querySelector(':scope > td[colspan]').setAttribute('data-em-v', '');
+      });
+    });
+    // Consulta de pedidos: marca pelo NOME da coluna as que não servem no celular (Cod, N.Op., Transportador, Ex, NF, Obs. e a caixa de seleção)
+    document.querySelectorAll('table[id$="_gvwPedidos"]').forEach((t) => {
+      const ths = Array.from(t.querySelectorAll(':scope > thead > tr:first-child > th'));
+      if (!ths.length) return;
+      const sem = ths.map((th) => th.querySelector('input[type="checkbox"]') ? true : /^(Cod|N\.?\s?Op\.?|Transportador|Ex|NF|Obs\.?\s?Adi\.?)$/i.test(th.textContent.replace(/\s+/g, ' ').trim()));
+      t.querySelectorAll(':scope > tbody > tr').forEach((tr) => {
+        Array.from(tr.children).forEach((td, i) => { if (td.tagName === 'TD') td.toggleAttribute('data-em-x', !!sem[i]); });
+      });
+    });
+    // Consulta de pedidos: barra "Filtros" no topo do cartão de filtros (abre/fecha os campos)
+    if (document.documentElement.classList.contains('em-consulta')) {
+      const cont = document.querySelector('main .container');
+      if (cont && !cont.querySelector(':scope > .em-filtros-barra')) {
+        const bar = document.createElement('div');
+        bar.className = 'em-filtros-barra';
+        bar.textContent = 'Filtros';
+        cont.insertAdjacentElement('afterbegin', bar);
+      }
+    }
+    // Tabela de preço: vem do cadastro do cliente e não é escolhida na mão (só para o cliente 1, Consumidor).
+    // Sem tabela (cliente sem tabela cadastrada, ou ainda sem cliente), os campos de produto ficam bloqueados e aparece um aviso.
+    const selTab = document.querySelector('select[id$="_drlCodProdutosPrecos"]');
+    if (selTab) {
+      const cliP = document.querySelector('[id$="_txtCodClientes"]');
+      const cli = cliP ? cliP.value.trim() : '';
+      const consumidor = cli === '1';
+      const temTab = selTab.selectedIndex >= 0 && selTab.value !== '' && selTab.value !== '0';
+      selTab.toggleAttribute('data-em-lock', !consumidor);
+      selTab.tabIndex = consumidor ? 0 : -1;
+      const cx = document.getElementById('Table6');
+      if (cx) {
+        cx.toggleAttribute('data-em-sem-tabela', !temTab);
+        cx.querySelectorAll('#Table9 > tbody > tr:nth-child(2) > td').forEach((td, i) => {
+          if (i !== 4) td.toggleAttribute('inert', !temTab);   // tudo, menos o campo da Tabela
+        });
+        let av = cx.querySelector(':scope .em-aviso');
+        if (!av) {
+          av = document.createElement('div');
+          av.className = 'em-aviso';
+          const t9 = document.getElementById('Table9');
+          if (t9) t9.insertAdjacentElement('beforebegin', av);
+        }
+        const msg = !cli ? 'Escolha o cliente primeiro.'
+          : consumidor ? 'Escolha a tabela de preço para liberar os produtos.'
+          : 'Este cliente não tem tabela de preço. Coloque uma tabela no cadastro dele (aba Dados adicionais) para liberar os produtos.';
+        if (av.textContent !== msg) av.textContent = msg;
+        av.hidden = temTab;
+      }
+    }
+    // Cadastro de clientes: marca os painéis das abas que ficam (o visual simplificado vale para eles)
+    if (document.documentElement.classList.contains('em-clientes')) {
+      document.querySelectorAll('[id$="_pnlPrincipal"], [id*="_uppAba"]:not([id$="_uppAbaPrincipal"])').forEach((p) => p.classList.add('em-aba'));
+      // Dados adicionais: só o campo "Tabela de Preço" (e o título Configurações Comerciais); o resto fica escondido
+      const dadosAd = document.querySelector('[id$="_uppAbaDadosAdicionais"]');
+      if (dadosAd) {
+        const pares = Array.from(dadosAd.querySelectorAll('label, span.col-form-label')).filter((l) => /^Tabela de Pre[cç]o:?$/i.test(l.textContent.trim())).map((l) => ({ l, row: l.closest('.form-group.row') })).filter((p) => p.row);
+        const alvos = pares.map((p) => p.row);
+        if (alvos.length) {
+          dadosAd.querySelectorAll('.form-group.row').forEach((r) => {
+            const mantem = alvos.some((a) => a === r || a.contains(r) || r.contains(a));
+            r.toggleAttribute('data-em-hide', !mantem);
+          });
+          // Na linha da Tabela de Preço pode haver outros campos lado a lado (ex.: Tabela de Preço Mínimo): fica só o campo Tabela de Preço
+          pares.forEach(({ l, row }) => {
+            let c = l;
+            while (c.parentElement && c.parentElement !== row) c = c.parentElement;
+            const manter = new Set([c]);
+            if (!c.querySelector('select, input')) { const n = c.nextElementSibling; if (n) manter.add(n); }   // rótulo e campo em colunas separadas
+            Array.from(row.children).forEach((f) => f.toggleAttribute('data-em-hide', !manter.has(f)));
+          });
+          dadosAd.querySelectorAll('legend').forEach((l) => l.toggleAttribute('data-em-hide', !/Configura..es Comerciais/i.test(l.textContent)));
+        }
+      }
+    }
+    // Cliente: ícone de novo cadastro (abre a tela de cadastro numa guia nova, para não perder o pedido em andamento)
+    const lupaCli = document.querySelector('[id$="_lnkClientes"]');
+    if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-novo-cli')) {
+      const a = document.createElement('a');
+      a.className = 'btn btn-secondary em-novo-cli';
+      a.href = 'CD_Clientes.aspx';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.title = 'Novo cliente';
+      a.innerHTML = '<i class="fa-regular fa-user-plus"></i>';
+      lupaCli.insertAdjacentElement('beforebegin', a);
+    }
+    // Cliente: mostra o código em texto pequeno embaixo do nome (a caixa do código fica escondida, mas continua valendo)
+    const codCli = document.querySelector('[id$="_txtCodClientes"]');
+    if (codCli && !codCli.placeholder) codCli.placeholder = 'Código do cliente';
+    if (codCli && codCli.parentElement) {
+      let sp = codCli.parentElement.querySelector(':scope > .em-cod');
+      if (!sp) { sp = document.createElement('span'); sp.className = 'em-cod'; codCli.insertAdjacentElement('afterend', sp); }
+      const t = codCli.value.trim() ? 'Código: ' + codCli.value.trim() : '';
+      if (sp.textContent !== t) sp.textContent = t;
+    }
+    // Linhas vazias da tabela principal (sobras de campos escondidos) só ocupam espaço: esconde
+    document.querySelectorAll('.tableERP > tbody > tr').forEach((tr) => {
+      const vazio = !tr.textContent.trim() && !tr.querySelector('input:not([type="hidden"]), select, textarea, a, img, table, button, iframe');
+      tr.toggleAttribute('data-em-hide', vazio);
+    });
+    // Células vazias dentro dos painéis (Forma, Frete...) só ocupam espaço: esconde (continuam na página)
+    // (confere de novo a cada vez: o sistema pode preencher a célula depois, ex.: ao escolher "A Prazo", e ela precisa reaparecer)
+    document.querySelectorAll('.PainelMaisOpcoes td').forEach((td) => {
+      const vazia = !td.children.length && !td.textContent.trim() && !td.closest('table.dataGrid');
+      if (td.hasAttribute('data-em-vazio') !== vazia) td.toggleAttribute('data-em-vazio', vazia);
+    });
+    // "Dados Cliente" (caixa ao lado de Entregar/Retirar): não é usada, some da tela (continua na página)
+    document.querySelectorAll('.PainelMaisOpcoes :is(a, button, span, label, div, td, input[type="button"], input[type="submit"]):not([data-em-dc])').forEach((el) => {
+      const txt = (el.tagName === 'INPUT' ? el.value : el.textContent).replace(/\s+/g, ' ').trim();
+      if (!/^Dados do? ?Cliente$/i.test(txt)) return;
+      el.setAttribute('data-em-dc', '');
+      let alvo = el;
+      while (alvo.parentElement && !alvo.parentElement.matches('.PainelMaisOpcoes, tr, table, tbody')
+        && alvo.parentElement.textContent.replace(/\s+/g, ' ').trim() === txt
+        && !alvo.parentElement.querySelector('input:not([type="button"]):not([type="submit"]), select, textarea')) alvo = alvo.parentElement;
+      alvo.setAttribute('data-em-hide', '');
+    });
+    // A Prazo: a lista "Parcelas" fica sempre em "Condição Pgto" (escolhe sozinho, como se você tivesse escolhido) e some da tela.
+    document.querySelectorAll('select[id$="_drlParcelasAPrazo"]').forEach((sel) => {
+      if (!AJUSTAR_PARCELAS) return;
+      if (sel.value === '1') { sel.setAttribute('data-em-hide', ''); return; }
+      const agora = Date.now();
+      if (agora - ultimaParcela < 5000) return;   // nunca insiste em ciclo
+      const op = Array.from(sel.options).find((o) => o.value === '1' && o.text.trim() === 'Condição Pgto');
+      if (!op) return;
+      ultimaParcela = agora;
+      sel.value = '1';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));   // o sistema recarrega a área, igual a escolher na mão
+    });
+    document.querySelectorAll('select').forEach((sel) => {
+      if (!AJUSTAR_PARCELAS || sel.dataset.emParc) return;
+      const textos = Array.from(sel.options).map((o) => o.text.trim());
+      if (!(textos.includes('Condição Pgto') && textos.includes('Intervalo Dias'))) return;
+      sel.dataset.emParc = '1';
+      // Não esconde nem muda nada na tela: só tira da lista as opções que não são "Condição Pgto".
+      Array.from(sel.options).forEach((o) => {
+        if (o.text.trim() !== 'Condição Pgto' && !o.selected) o.hidden = true;
+      });
+    });
+  }
+
+  // Marca o título e o painel de cada seção ("Forma de Pagamento", "Frete") quando está aberta, para o visual virar um bloco só
+  function syncPanels() {
+    document.querySelectorAll('.PainelMaisOpcoes').forEach((p) => {
+      const open = getComputedStyle(p).display !== 'none';
+      const a = p.parentElement && p.parentElement.querySelector(':scope > a.LinkMaisOpcoes');
+      p.toggleAttribute('data-em-open', open);
+      if (a) a.toggleAttribute('data-em-open', open);
+    });
+  }
+
+  // ---- Regras automáticas da Natureza de Operação ----
+  //  Cliente 1 (Consumidor):   natureza 2; a lista fica só com 2 e 23 (Romaneio).
+  //  Outro cliente:            natureza 1; a lista fica só com 1 e 23.
+  //  Outro cliente + transportadora ou "Retirar no Estabelecimento": natureza 24 (lista só 24; Romaneio escolhido antes continua valendo).
+  //  Tirou a transportadora / retirada: volta para a 1.
+  // Só age depois que o cliente, a transportadora ou a retirada MUDAM (nunca ao abrir um pedido já pronto).
+  const W = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+  const combo = (sufixo) => {
+    const el = document.querySelector('[id$="' + sufixo + '"].RadComboBox');
+    if (!el || !W.$find) return null;
+    try { return W.$find(el.id); } catch (_) { return null; }
+  };
+  let estadoAnt = null, pendente = false, permNat = null, ultimoAlvo = { v: null, t: 0 };
+
+  function lerEstado() {
+    const cli = document.querySelector('[id$="_txtCodClientes"]');
+    const tr = combo('_drlCodTransportador');
+    const ret = document.querySelector('[id$="_rblTipoEntrega_1"]');
+    const v = tr ? String(tr.get_value() || '').trim() : '';
+    return { cli: cli ? cli.value.trim() : '', transp: v && v !== '0' ? v : '', retirar: !!(ret && ret.checked) };
+  }
+
+  function aplicarLista(nat, perm) {
+    const atual = String(nat.get_value() || '');
+    permNat = perm;
+    if (!nat.__emHook) {
+      nat.__emHook = true;
+      try { nat.add_dropDownOpening(() => aplicarLista(nat, permNat)); } catch (_) { /* sem gancho: a lista só atualiza no próximo ciclo */ }
+    }
+    const itens = nat.get_items();
+    let visiveis = 0;
+    for (let i = 0; i < itens.get_count(); i++) {
+      const it = itens.getItem(i);
+      const v = String(it.get_value());
+      const el = it.get_element();
+      const mostra = !perm || v === atual || perm.includes(v);
+      if (el) el.style.display = mostra ? '' : 'none';
+      if (mostra) visiveis++;
+    }
+    // Só uma opção possível pelas regras: a caixa fica travada (mais clara, sem seta), para ficar claro que não dá para trocar
+    const raiz = nat.get_element();
+    if (raiz) raiz.toggleAttribute('data-em-lock', !!perm && visiveis <= 1);
+  }
+
+  function regraNatureza() {
+    if (!mq.matches) return;
+    const nat = combo('_drlCodNaturezaOperacao');
+    if (!nat) return;
+    const est = lerEstado();
+    if (estadoAnt && (est.cli !== estadoAnt.cli || est.transp !== estadoAnt.transp || est.retirar !== estadoAnt.retirar)) pendente = true;
+    estadoAnt = est;
+
+    const atual = String(nat.get_value() || '');
+    let perm = null, alvo = null;
+    if (!est.cli) {
+      perm = null;
+    } else if (est.cli === '1') {
+      perm = ['2', '23'];
+      if (!perm.includes(atual)) alvo = '2';
+    } else if (est.transp || est.retirar) {
+      perm = atual === '23' ? ['24', '23'] : ['24'];
+      if (atual !== '23' && atual !== '24') alvo = '24';
+    } else {
+      perm = ['1', '23'];
+      if (!perm.includes(atual)) alvo = '1';
+    }
+    aplicarLista(nat, perm);
+
+    if (!pendente) return;
+    if (!alvo) { pendente = false; return; }
+    const agora = Date.now();
+    if (ultimoAlvo.v === alvo && agora - ultimoAlvo.t < 4000) return;   // nunca insiste em ciclo
+    ultimoAlvo = { v: alvo, t: agora };
+    const item = nat.findItemByValue(alvo);
+    if (item) item.select(); else pendente = false;
+  }
+
+  let agendado = false;
+  function agendar() {
+    if (agendado) return;
+    agendado = true;
+    // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
+    setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { regraNatureza(); } catch (_) { /* regra opcional */ } }), 120);
+  }
+  // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
+  function diagnostico() {
+    const L = [];
+    const cs = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return 'disp=' + c.display + ' vis=' + c.visibility + ' op=' + c.opacity + ' cor=' + c.color + ' h=' + Math.round(r.height) + ' w=' + Math.round(r.width); };
+    const curto = (id) => String(id || '').replace(/^.*(ContentPlaceHolder1_AppContentPlaceHolder_)/, '');
+    document.querySelectorAll('.PainelMaisOpcoes').forEach((p, i) => {
+      L.push('== PAINEL ' + i + ' aberto=' + p.hasAttribute('data-em-open') + ' disp=' + getComputedStyle(p).display);
+      p.querySelectorAll('select').forEach((s) => {
+        const ops = Array.from(s.options).slice(0, 8).map((o) => o.value + '=' + (o.text || '(vazio)') + (o.hidden ? '[oculta]' : ''));
+        L.push('SELECT ' + curto(s.id) + ' val=' + s.value + ' n=' + s.options.length + (s.hasAttribute('data-em-hide') ? ' ESCONDIDO' : '') + ' | ' + cs(s));
+        L.push('   ' + ops.join(' ; '));
+      });
+      p.querySelectorAll('.RadComboBox').forEach((c) => L.push('RADCOMBO ' + curto(c.id) + ' | ' + cs(c)));
+      p.querySelectorAll('input[type="button"], input[type="submit"], a.btn, button').forEach((b) => L.push('BOTAO ' + curto(b.id) + ' "' + (b.value || b.textContent || '').trim().slice(0, 20) + '" | ' + cs(b) + (b.closest('[data-em-vazio],[data-em-hide]') ? ' ESCONDIDO-POR-MIM' : '')));
+      p.querySelectorAll('[data-em-vazio], [data-em-hide]').forEach((e) => L.push('ocultado: ' + e.tagName + ' ' + curto(e.id) + ' filhos=' + e.children.length));
+    });
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:4000000;background:#fff;color:#000;overflow:auto;padding:10px;font:11px/1.35 monospace;white-space:pre-wrap;word-break:break-all';
+    d.textContent = L.join('\n') + '\n\n(toque aqui para fechar)';
+    d.addEventListener('click', () => d.remove());
+    document.body.appendChild(d);
+  }
+  if (window.__emApp) {
+    document.addEventListener('DOMContentLoaded', () => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Diagnóstico';
+      b.style.cssText = 'position:fixed;left:8px;bottom:70px;z-index:3999999;font:12px sans-serif;padding:6px 10px;border:0;border-radius:8px;background:#444;color:#fff;opacity:.7';
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); diagnostico(); });
+      document.body.appendChild(b);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    enhance();
+    syncPanels();
+    try { regraNatureza(); } catch (_) { /* regra opcional */ }
+    try { W.Sys.WebForms.PageRequestManager.getInstance().add_endRequest(() => setTimeout(agendar, 80)); } catch (_) { /* usa só o observador */ }
+    new MutationObserver(agendar).observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'],
+    });
+    document.addEventListener('click', () => { setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
+    document.addEventListener('click', (e) => {
+      if (e.target.closest && e.target.closest('.em-filtros-barra')) document.documentElement.classList.toggle('em-filtros-abertos');
+      // Gravar / Novo: pedido encerrado, a memória dos valores originais não vale para o próximo
+      if (e.target.closest && e.target.closest('[id$="_btnGravar"], [id$="_btnNovo"]')) { try { sessionStorage.removeItem(BASE_KEY); } catch (_) { /* ok */ } Object.keys(baseItens).forEach((k) => delete baseItens[k]); baseSalva = ''; }
+    }, true);
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.em-novo-cli');
+      if (!b || !mq.matches) return;
+      e.preventDefault();
+      abrirCadastro(b.href);
+    }, true);
+
+    // Ícone do calendário ao lado da data: se o sistema não abrir o calendário sozinho, abre aqui.
+    const calendarioAberto = () => ['.datepicker-dropdown', '.ui-datepicker', '.bootstrap-datetimepicker-widget', '.daterangepicker', '.flatpickr-calendar.open']
+      .some((s) => Array.from(document.querySelectorAll(s)).some((el) => el.tagName !== 'INPUT' && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'));
+    document.addEventListener('click', (e) => {
+      if (!mq.matches) return;
+      let input = null, grupo = null;
+      const icone = e.target.closest && e.target.closest('.input-group-append, .input-group-addon, .calendar');
+      if (icone) {
+        grupo = icone.closest('.input-group');
+        input = grupo && grupo.querySelector('input');
+      } else {
+        for (let n = e.target, i = 0; n && i < 4 && !input; n = n.parentElement, i++) {
+          if (n.tagName === 'INPUT' || !n.parentElement) continue;
+          input = n.parentElement.querySelector(':scope > input.datepicker, :scope > input[type="datetime"]');
+        }
+      }
+      if (!input) return;
+      setTimeout(() => {
+        if (calendarioAberto()) return;   // o sistema já abriu
+        const w = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+        const $ = w.jQuery;
+        let ok = false;
+        // Só usa o calendário que o sistema já criou para esse campo (não cria outro com formato diferente)
+        if ($) {
+          for (const el of [grupo, input]) {
+            if (!el || ok) continue;
+            try {
+              if ($(el).data('datepicker')) { $(el).datepicker('show'); ok = true; }
+              else if ($(el).data('DateTimePicker')) { $(el).data('DateTimePicker').show(); ok = true; }
+            } catch (_) { /* tenta o próximo */ }
+          }
+        }
+        if (!ok) { input.focus(); input.click(); }
+      }, 150);
+    }, true);
+  });
+})();
