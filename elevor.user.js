@@ -1393,6 +1393,7 @@
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
     setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { regraNatureza(); } catch (_) { /* regra opcional */ } }), 120);
   }
+  const EM_VERSAO = '281959';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1419,7 +1420,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = 'Diagnóstico';
+      b.textContent = 'Diagnóstico · ' + EM_VERSAO;
       b.style.cssText = 'position:fixed;left:8px;bottom:70px;z-index:3999999;font:12px sans-serif;padding:6px 10px;border:0;border-radius:8px;background:#444;color:#fff;opacity:.7';
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); diagnostico(); });
       document.body.appendChild(b);
