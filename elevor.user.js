@@ -335,6 +335,13 @@
   :is(td, div, span):has(> input.datepicker), :is(td, div, span):has(> input[type="datetime"]) { display: flex !important; flex-wrap: nowrap; align-items: stretch; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
   /* Dois campos no mesmo bloco (ex.: Parcelas + Condição): um respiro entre eles */
   .PainelMaisOpcoes td > :is(select, .RadComboBox, input[type="text"]) + :is(select, .RadComboBox, input[type="text"]) { margin-top: 10px !important; }
+  /* Campos empilhados na mesma célula (Parcelas + data/condição): sempre com respiro entre eles */
+  .PainelMaisOpcoes td > :is(select, .RadComboBox) + :not(label):not(br):not(script):not([data-em-hide]) { margin-top: 10px !important; }
+  /* Caixa de data com calendário: nunca passa da largura dos outros campos */
+  .PainelMaisOpcoes .input-group, .PainelMaisOpcoes .input-group-append { max-width: 100% !important; box-sizing: border-box !important; }
+  .PainelMaisOpcoes .input-group { width: 100% !important; overflow: hidden; border-radius: 12px; }
+  .PainelMaisOpcoes .input-group > input { min-width: 0 !important; }
+  .PainelMaisOpcoes :is(td, div, span):has(> input.datepicker), .PainelMaisOpcoes :is(td, div, span):has(> input[type="datetime"]) { overflow: hidden; border-radius: 12px; }
   input.datepicker, input[type="datetime"] {
     flex: 1 1 auto; width: auto !important; min-width: 0; box-sizing: border-box; min-height: 50px; font-size: 18px !important;
     background: var(--campo, #f1f4f8) !important; border: 2px solid transparent !important; border-radius: 12px 0 0 12px !important; padding: 8px 14px !important; font-weight: 600;
@@ -1379,7 +1386,7 @@
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
     setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { regraNatureza(); } catch (_) { /* regra opcional */ } }), 120);
   }
-  const EM_VERSAO = '282031';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '282033';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
