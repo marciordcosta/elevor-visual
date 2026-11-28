@@ -308,6 +308,8 @@
   .PainelMaisOpcoes table:empty, .PainelMaisOpcoes table:not(:has(*)) { display: none !important; }
   /* A Prazo: some a escolha do tipo de parcelas (fica em "Condição Pgto"); o rótulo passa a dizer o que é */
   [id$="_drlParcelasAPrazo"][data-em-hide] { display: none !important; }
+  tr:has(> td > [id$="_drlParcelasAPrazo"]) > td:first-child { font-size: 0 !important; }
+  tr:has(> td > [id$="_drlParcelasAPrazo"]) > td:first-child::before { content: "Condição de pagamento:"; font-size: 13px; font-weight: 700; color: var(--suave); }
   .PainelMaisOpcoes[data-em-open] { height: auto !important; min-height: 0 !important; max-height: none !important; opacity: 1 !important; }
   /* O painel aberto cresce junto com o conteúdo; o fundo branco vai também na tabela de dentro (que contém todos os campos) */
   .tableERP span.style2:has(> .PainelMaisOpcoes[data-em-open]) { display: block; }
@@ -521,7 +523,7 @@
   .tableERP .RadComboBox[data-em-lock] input.rcbInput { color: #98a3af !important; }
   .tableERP .RadComboBox[data-em-lock] .rcbArrowCell a { background-image: none !important; }
 
-  [data-em-hide], [data-em-vazio] { display: none !important; }
+  [data-em-hide], [data-em-vazio], [data-em-di] { display: none !important; }
 
   /* Calendário que abre ao tocar na data: por cima de tudo e dentro da tela */
   .datepicker-dropdown, .ui-datepicker, .bootstrap-datetimepicker-widget, .daterangepicker, .flatpickr-calendar { z-index: 2000000 !important; max-width: 96vw; font-size: 17px; }
@@ -937,7 +939,7 @@
   }
 
   // ---- Botões − e + na quantidade (só cria botões ao lado do campo; não mexe no HTML do sistema) ----
-  const AJUSTAR_PARCELAS = false;   // DESLIGADO (testes no celular): forma "A Prazo" escolhendo "Condição Pgto" sozinha podia recarregar a área do pagamento sem parar
+  const AJUSTAR_PARCELAS = true;   // forma "A Prazo"/"Boleto": o tipo de parcelas fica sempre em "Condição Pgto" (sozinho) e some, junto com a Data Inicial; sobra só a lista de Condição
   let ultimaParcela = 0, ultimaDetalhada = 0;
   let pagAnt = null, statusAtivo = false;
   const mq = window.matchMedia('(max-width: 820px)');
@@ -1260,6 +1262,18 @@
         && alvo.parentElement.textContent.replace(/\s+/g, ' ').trim() === txt
         && !alvo.parentElement.querySelector('input:not([type="button"]):not([type="submit"]), select, textarea')) alvo = alvo.parentElement;
       alvo.setAttribute('data-em-hide', '');
+    });
+    // A Prazo / Boleto: a Data Inicial (usa hoje) não aparece; quem escolhe é só a lista de Condição
+    document.querySelectorAll('.PainelMaisOpcoes').forEach((pn) => {
+      const tem = !!pn.querySelector('select[id$="_drlParcelasAPrazo"]');
+      pn.querySelectorAll('td').forEach((td) => {
+        const t = td.textContent.replace(/s+/g, ' ').trim();
+        if (!/^Data Inicial:?/i.test(t)) return;
+        const campo = td.querySelector('input, select');
+        if (!campo && t.replace(/:/g, '').trim().length > 12) return;   // célula grande demais: não é só o rótulo
+        td.toggleAttribute('data-em-di', tem);
+        if (!campo && td.nextElementSibling) td.nextElementSibling.toggleAttribute('data-em-di', tem);
+      });
     });
     // A Prazo: a lista "Parcelas" fica sempre em "Condição Pgto" (escolhe sozinho, como se você tivesse escolhido) e some da tela.
     document.querySelectorAll('select[id$="_drlParcelasAPrazo"]').forEach((sel) => {
