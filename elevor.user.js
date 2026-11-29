@@ -928,6 +928,7 @@
     const Wo = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
     const abrirOrig = Wo.open;
     Wo.open = function (url, ...resto) {
+      try { window.__emAbriu = String(url).slice(-70); } catch (_) { /* ok */ }
       if (window.matchMedia('(max-width: 820px)').matches && url && ehPaginaDoSistema(url) && !document.querySelector('.em-modal')) {
         abrirCadastro(new URL(url, location.href).href, 'Janela');
         return null;
@@ -1368,10 +1369,19 @@
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
     setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { regraNatureza(); } catch (_) { /* regra opcional */ } }), 120);
   }
-  const EM_VERSAO = '282210';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const emLog = [];   // últimos erros e janelas que o sistema tentou abrir (aparece no Diagnóstico)
+  window.addEventListener('error', (e) => { emLog.push('ERRO: ' + String(e.message).slice(0, 90) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); if (emLog.length > 8) emLog.shift(); });
+  const EM_VERSAO = '290650';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
+    L.push('== JANELAS / ERROS');
+    L.push('window.open pediu: ' + (window.__emAbriu || '(nada)'));
+    emLog.forEach((x) => L.push(x));
+    document.querySelectorAll('.modal, .em-modal, .RadWindow, [class*="rwWindow"]').forEach((m) => {
+      const c = getComputedStyle(m), r = m.getBoundingClientRect();
+      L.push((m.className || '').toString().slice(0, 30) + ' disp=' + c.display + ' vis=' + c.visibility + ' z=' + c.zIndex + ' pos=' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' iframe=' + (m.querySelector('iframe') ? (m.querySelector('iframe').getAttribute('src') || '').slice(-50) : '-'));
+    });
     const cs = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return 'disp=' + c.display + ' vis=' + c.visibility + ' op=' + c.opacity + ' cor=' + c.color + ' h=' + Math.round(r.height) + ' w=' + Math.round(r.width); };
     const curto = (id) => String(id || '').replace(/^.*(ContentPlaceHolder1_AppContentPlaceHolder_)/, '');
     // Itens do pedido: valor, quantidade, total e a coluna "Var" (variação contra a tabela de preço), para entender o que ela mede
