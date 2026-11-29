@@ -237,6 +237,7 @@
   [id$="_dgdProdutos"] td:nth-child(4) { color: var(--suave); }
   [id$="_dgdProdutos"] td:nth-child(9) { color: var(--suave); }
   [id$="_dgdProdutos"] td:nth-child(9)::before { content: "× R$ "; }
+  [id$="_dgdProdutos"] td:nth-child(9)[data-em-dp]::after { content: " · " attr(data-em-dp); color: var(--verde); font-weight: 700; font-size: 14px; }
   [id$="_dgdProdutos"] td:nth-child(10) { margin-left: auto; font-weight: 800; color: var(--verde); font-size: 18px !important; }
   [id$="_dgdProdutos"] td:nth-child(10)::before { content: "R$ "; font-weight: 600; font-size: 13px; }
   [id$="_dgdProdutos"] td:nth-child(15) { flex: 1 0 100%; display: flex !important; gap: 10px; justify-content: flex-end; margin-top: 6px; }
@@ -955,28 +956,6 @@
   const arred = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
   const brl = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const idxDe = (el) => { const m = /_(\d+)$/.exec(el.id); return m ? +m[1] : -1; };
-  const baseItens = {};   // valor unitário original de cada item (de onde o desconto é medido)
-  // A base também fica guardada na sessão do navegador: se a página recarregar no meio (ex.: depois do aviso do sistema), o % não "zera"
-  const BASE_KEY = 'em-base:' + location.pathname + location.search;
-  let baseSalva = '';
-  try {
-    // Só aproveita a memória guardada quando a página está se recarregando dela mesma (a tela veio da própria tela, como depois de gravar um item).
-    // Abrindo o pedido de novo (menu, outra tela), começa limpo: nunca herda valores de outro pedido.
-    let mesma = false;
-    try { mesma = !!document.referrer && new URL(document.referrer).pathname === location.pathname; } catch (_) { /* sem referência */ }
-    const s = JSON.parse(sessionStorage.getItem(BASE_KEY) || 'null');
-    if (mesma && s && Date.now() - s.t < 30 * 60 * 1000) Object.assign(baseItens, s.d);   // vale por 30 minutos
-    else sessionStorage.removeItem(BASE_KEY);
-  } catch (_) { /* sem armazenamento: só em memória */ }
-  function salvarBase() {
-    try {
-      const j = JSON.stringify(baseItens);
-      if (j === baseSalva) return;
-      baseSalva = j;
-      sessionStorage.setItem(BASE_KEY, JSON.stringify({ t: Date.now(), d: baseItens }));
-    } catch (_) { /* tudo bem */ }
-  }
-
   function lerItens() {
     const out = [], cont = {};
     document.querySelectorAll('[id$="_dgdProdutos"] [id*="_lblValorTotal_"]').forEach((sp) => {
@@ -1020,17 +999,21 @@
     return { prod: p && p[1] };
   }
 
-  // Lista de itens: guarda o valor original de cada um (para o Desc. % do item) e,
-  // se o sistema recusar um desconto grande, descarta a edição quando o aviso fechar (o item volta ao valor gravado)
+  // Desconto de cada item = a coluna "Var" do próprio sistema (variação contra a tabela de preço, em %; negativo = desconto).
+  // Sem memória nem conta própria: o que aparece é o que o Elevor calculou.
+  const varDe = (tr, n) => { const e = tr.querySelector('[id$="_lblVariacaoValorVendaTabela_' + n + '"]'); return e ? num(e.textContent) : 0; };
+  const textoVar = (v) => (Math.abs(v) < 0.005 ? '' : (v < 0 ? 'desc. ' : 'acréscimo ') + fmt(Math.abs(v)).replace('.', ',') + '%');
+
+  // Etiqueta com o desconto em cada item e, se o sistema recusar um desconto grande, descarta a edição quando o aviso fechar (o item volta ao valor gravado)
   function acompanharItens() {
     if (!document.querySelector('[id$="_dgdProdutos"]')) return;
-    const itens = lerItens();
-    const chaves = new Set(itens.map((x) => x.key));
-    // Só tira da memória o item que saiu da lista; lista vazia (tela se refazendo) não apaga nada
-    if (itens.length) Object.keys(baseItens).forEach((k) => { if (!chaves.has(k)) delete baseItens[k]; });
-    // Valor atual acima do "original" guardado = o original estava velho: o valor atual passa a ser a base
-    itens.forEach((x) => { if (!(x.key in baseItens) || x.unit > baseItens[x.key]) baseItens[x.key] = x.unit; });
-    salvarBase();
+    document.querySelectorAll('[id$="_dgdProdutos"] [id*="_lblValorTotal_"]').forEach((sp) => {
+      const tr = sp.closest('tr'), n = idxDe(sp);
+      const td9 = tr && tr.children[8];
+      if (!td9) return;
+      const t = textoVar(varDe(tr, n));
+      if ((td9.getAttribute('data-em-dp') || '') !== t) { if (t) td9.setAttribute('data-em-dp', t); else td9.removeAttribute('data-em-dp'); }
+    });
     const emEdicao = document.querySelector('[id$="_dgdProdutos"] input[id*="_txtValorEditar_"]');
     if (emEdicao || cancelarEdit) {
       if (erroDeDesconto()) cancelarEdit = true;
@@ -1075,10 +1058,11 @@
       if (vi.closest('tr').classList.contains('DataGridHeader')) return;
       vi.dataset.emDesc = '1';
       const td = vi.closest('td');
-      const base0 = num(vi.value);
       const n = idxDe(vi);
-      // Base do desconto: o valor ORIGINAL do item (o mesmo do desconto geral), para o % mostrar o que já foi aplicado
-      const baseAtual = () => { const it = lerItens().find((x) => x.n === n); return it && baseItens[it.key] > 0 ? baseItens[it.key] : base0; };
+      // Preço de tabela deduzido do que o sistema mostra: valor gravado e Var (%). Ex.: 63,00 com Var -3,08 => tabela 65,00
+      const v0 = varDe(vi.closest('tr'), n);
+      const salvo = num(vi.value);
+      const tabela = salvo > 0 && 1 + v0 / 100 > 0.01 ? arred(salvo / (1 + v0 / 100)) : salvo;
       const box = document.createElement('div');
       box.className = 'em-desc';
       box.innerHTML = '<span>Desc. %</span><input type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">';
@@ -1092,16 +1076,14 @@
         vi.dispatchEvent(new Event('change', { bubbles: true }));
       };
       const mostra = () => {
-        const base = baseAtual();
-        if (!(base > 0)) return;
-        const p = (1 - num(vi.value) / base) * 100;
+        if (!(tabela > 0)) return;
+        const p = (1 - num(vi.value) / tabela) * 100;
         pi.value = Math.abs(p) < 0.005 ? '' : fmt(p);
       };
       let t = null;
       pi.addEventListener('input', () => {
-        const base = baseAtual();
-        if (!(base > 0)) return;
-        vi.value = fmt(Math.max(0, base * (1 - num(pi.value) / 100)));
+        if (!(tabela > 0)) return;
+        vi.value = fmt(Math.max(0, tabela * (1 - num(pi.value) / 100)));
         clearTimeout(t);
         t = setTimeout(avisa, 600);
       });
@@ -1386,7 +1368,7 @@
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
     setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { regraNatureza(); } catch (_) { /* regra opcional */ } }), 120);
   }
-  const EM_VERSAO = '282207';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '282210';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1439,8 +1421,6 @@
     document.addEventListener('click', () => { setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
     document.addEventListener('click', (e) => {
       if (e.target.closest && e.target.closest('.em-filtros-barra')) document.documentElement.classList.toggle('em-filtros-abertos');
-      // Gravar / Novo: pedido encerrado, a memória dos valores originais não vale para o próximo
-      if (e.target.closest && e.target.closest('[id$="_btnGravar"], [id$="_btnNovo"]')) { try { sessionStorage.removeItem(BASE_KEY); } catch (_) { /* ok */ } Object.keys(baseItens).forEach((k) => delete baseItens[k]); baseSalva = ''; }
     }, true);
     document.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('.em-novo-cli');
