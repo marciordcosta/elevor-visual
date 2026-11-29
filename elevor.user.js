@@ -1371,7 +1371,9 @@
   }
   const emLog = [];   // últimos erros e janelas que o sistema tentou abrir (aparece no Diagnóstico)
   window.addEventListener('error', (e) => { emLog.push('ERRO: ' + String(e.message).slice(0, 90) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); if (emLog.length > 8) emLog.shift(); });
-  const cliqueLog = [];   // últimos toques em botões/links e o que apareceu na tela em seguida (só no app, para o Diagnóstico)
+  let cliqueLog = [];
+  try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
+  // últimos toques em botões/links e o que apareceu na tela em seguida (só no app, para o Diagnóstico)
   if (window.__emApp) {
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a, button, input[type="button"], input[type="submit"], input[type="image"]');
@@ -1379,16 +1381,21 @@
       const reg = { alvo: String(a.id || a.className || a.tagName).slice(-38), href: String(a.getAttribute('href') || '').slice(0, 70), onclick: String(a.getAttribute('onclick') || '').slice(0, 70), surgiu: [] };
       cliqueLog.push(reg);
       if (cliqueLog.length > 6) cliqueLog.shift();
+      const salva = () => { try { sessionStorage.setItem('em-cliques', JSON.stringify(cliqueLog)); } catch (_) { /* ok */ } };
+      salva();
+      window.addEventListener('pagehide', salva);
       const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && reg.surgiu.length < 6) reg.surgiu.push(n.tagName + '.' + String(n.className).slice(0, 24)); })));
       mo.observe(document.body, { childList: true, subtree: true });
-      setTimeout(() => mo.disconnect(), 2500);
+      setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '290652';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '290655';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
     L.push('== JANELAS / ERROS');
+    L.push('PÁGINA: ' + location.href.slice(-110));
+    L.push('VEIO DE: ' + String(document.referrer).slice(-110));
     L.push('== ÚLTIMOS TOQUES (alvo | href | onclick | surgiu na tela)');
     cliqueLog.forEach((c) => L.push(c.alvo + ' | ' + c.href + ' | ' + c.onclick + ' | ' + (c.surgiu.join(', ') || 'nada')));
     L.push('window.open pediu: ' + (window.__emAbriu || '(nada)'));
