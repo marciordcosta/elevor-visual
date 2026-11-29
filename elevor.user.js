@@ -1371,11 +1371,26 @@
   }
   const emLog = [];   // últimos erros e janelas que o sistema tentou abrir (aparece no Diagnóstico)
   window.addEventListener('error', (e) => { emLog.push('ERRO: ' + String(e.message).slice(0, 90) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); if (emLog.length > 8) emLog.shift(); });
-  const EM_VERSAO = '290650';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const cliqueLog = [];   // últimos toques em botões/links e o que apareceu na tela em seguida (só no app, para o Diagnóstico)
+  if (window.__emApp) {
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a, button, input[type="button"], input[type="submit"], input[type="image"]');
+      if (!a || a.hasAttribute('data-em-diag')) return;
+      const reg = { alvo: String(a.id || a.className || a.tagName).slice(-38), href: String(a.getAttribute('href') || '').slice(0, 70), onclick: String(a.getAttribute('onclick') || '').slice(0, 70), surgiu: [] };
+      cliqueLog.push(reg);
+      if (cliqueLog.length > 6) cliqueLog.shift();
+      const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && reg.surgiu.length < 6) reg.surgiu.push(n.tagName + '.' + String(n.className).slice(0, 24)); })));
+      mo.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => mo.disconnect(), 2500);
+    }, true);
+  }
+  const EM_VERSAO = '290652';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
     L.push('== JANELAS / ERROS');
+    L.push('== ÚLTIMOS TOQUES (alvo | href | onclick | surgiu na tela)');
+    cliqueLog.forEach((c) => L.push(c.alvo + ' | ' + c.href + ' | ' + c.onclick + ' | ' + (c.surgiu.join(', ') || 'nada')));
     L.push('window.open pediu: ' + (window.__emAbriu || '(nada)'));
     emLog.forEach((x) => L.push(x));
     document.querySelectorAll('.modal, .em-modal, .RadWindow, [class*="rwWindow"]').forEach((m) => {
@@ -1413,6 +1428,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.setAttribute('data-em-diag', '');
       b.textContent = 'Diagnóstico · ' + EM_VERSAO;
       b.style.cssText = 'position:fixed;left:8px;bottom:70px;z-index:3999999;font:12px sans-serif;padding:6px 10px;border:0;border-radius:8px;background:#444;color:#fff;opacity:.7';
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); diagnostico(); });
