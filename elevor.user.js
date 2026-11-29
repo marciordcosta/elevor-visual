@@ -1386,12 +1386,20 @@
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
     setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { regraNatureza(); } catch (_) { /* regra opcional */ } }), 120);
   }
-  const EM_VERSAO = '282033';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '282207';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
     const cs = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return 'disp=' + c.display + ' vis=' + c.visibility + ' op=' + c.opacity + ' cor=' + c.color + ' h=' + Math.round(r.height) + ' w=' + Math.round(r.width); };
     const curto = (id) => String(id || '').replace(/^.*(ContentPlaceHolder1_AppContentPlaceHolder_)/, '');
+    // Itens do pedido: valor, quantidade, total e a coluna "Var" (variação contra a tabela de preço), para entender o que ela mede
+    L.push('== ITENS (nome | qtd | valor | total | var | tabela)');
+    document.querySelectorAll('[id$="_dgdProdutos"] [id*="_lblValorTotal_"]').forEach((sp) => {
+      const tr = sp.closest('tr'), n = idxDe(sp);
+      const g = (suf) => { const e = tr.querySelector('[id$="' + suf + n + '"]'); return e ? e.textContent.trim() : '-'; };
+      const ed = tr.querySelector('input[id*="_txtValorEditar_"]');
+      L.push((g('_lblDescricao_') !== '-' ? g('_lblDescricao_') : g('_lblDescricaoEditar_')).slice(0, 22) + ' | ' + g('_lblQuantidade_') + ' | ' + (ed ? ed.value + '(edit)' : g('_lblValor_')) + ' | ' + sp.textContent.trim() + ' | VAR=' + g('_lblVariacaoValorVendaTabela_') + ' | ' + g('_lblProdutosPrecosTipos_'));
+    });
     document.querySelectorAll('.PainelMaisOpcoes').forEach((p, i) => {
       L.push('== PAINEL ' + i + ' aberto=' + p.hasAttribute('data-em-open') + ' disp=' + getComputedStyle(p).display);
       p.querySelectorAll('select').forEach((s) => {
