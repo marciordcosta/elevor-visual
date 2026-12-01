@@ -522,6 +522,10 @@
   .em-desc input { grid-column: 2; grid-row: 2; width: 100% !important; min-height: 56px; font-size: 20px; font-weight: 700; text-align: center; border: 0; border-radius: 12px; background: #eef1f5; box-sizing: border-box; }
   /* Item em edição mais compacto: sem a linha da unidade (SC), menos espaço entre os blocos, botões − e + um pouco menores */
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) { gap: 4px; padding-top: 10px; padding-bottom: 10px; }
+  /* Itens já adicionados: ícones de editar e excluir menores */
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(15) { margin-top: 2px !important; gap: 8px; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(15) :is(a, input[type="image"]) { width: 34px !important; height: 34px !important; padding: 8px !important; font-size: 14px !important; box-sizing: border-box; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(15) img { width: 100%; height: 100%; }
   /* Em edição: Salvar / Cancelar ao lado da caixa do Valor unitário (ganha uma linha de altura) */
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(9) { flex: 1 1 0 !important; min-width: 0; }
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(15) { flex: 0 0 auto !important; display: flex !important; gap: 8px; margin: 0 !important; align-self: flex-end; justify-content: flex-end; }
@@ -1486,7 +1490,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011713';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011714';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
