@@ -637,8 +637,9 @@
 
   /* Pesquisa de clientes: o campo "Registros" sobe para a linha do botão Pesquisar (posição ajustada por script) */
   .modal[data-css] .modal-body { position: relative; }
-  [data-em-reg] { position: fixed !important; display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 0 !important; width: auto !important; border: 0 !important; background: transparent !important; z-index: 2; }
-  [data-em-reg] select { width: 92px !important; min-height: 48px !important; }
+  [data-em-reg] { display: none !important; }
+  .em-reg-esp { display: flex; align-items: center; gap: 8px; margin-left: 8px; font-size: 15px; color: var(--texto, #1d2a33); }
+  .em-reg-esp select { width: 84px !important; min-height: 48px !important; }
 
   /* Janela do cadastro de cliente por cima do pedido (tela cheia) */
   body.em-modal-aberto { overflow: hidden !important; }
@@ -1138,12 +1139,35 @@
       for (let i = 0; i < 5 && e && e !== corpo && !e.querySelector('select, input:not([type="hidden"]), .RadComboBox'); i++) e = e.parentElement;
       if (e && e !== corpo && !e.querySelector('a, table tr + tr')) { e.setAttribute('data-em-reg', '1'); reg = e; }
     }
-    if (reg && botao && corpo) {
-      const rb = botao.getBoundingClientRect();
-      const top = Math.round(rb.top + (rb.height - 48) / 2), left = Math.round(rb.right + 14);
-      if (!m.__emScroll) { m.__emScroll = true; m.addEventListener('scroll', janelaClientes, true); }
-      if (reg.style.top !== top + 'px') reg.style.top = top + 'px';
-      if (reg.style.left !== left + 'px') reg.style.left = left + 'px';
+    if (reg && botao) {
+      const orig = reg.querySelector('select');
+      const cont = botao.parentElement;
+      if (orig && cont) {
+        let esp = cont.querySelector(':scope > .em-reg-esp');
+        const chave = Array.from(orig.options).map((o) => o.value + '|' + o.text).join(',');
+        if (esp && esp.dataset.chave !== chave) { esp.remove(); esp = null; }
+        if (!esp) {
+          esp = document.createElement('div');
+          esp.className = 'em-reg-esp';
+          esp.dataset.chave = chave;
+          esp.innerHTML = '<span>Registros:</span><select></select>';
+          const ns = esp.querySelector('select');
+          Array.from(orig.options).forEach((o) => { const x = document.createElement('option'); x.value = o.value; x.textContent = o.text; ns.appendChild(x); });
+          ns.addEventListener('change', () => {
+            const o2 = m.querySelector('[data-em-reg] select');
+            if (o2) { o2.value = ns.value; o2.dispatchEvent(new Event('change', { bubbles: true })); }
+          });
+          botao.insertAdjacentElement('afterend', esp);
+        }
+        const ns = esp.querySelector('select');
+        if (ns.value !== orig.value) ns.value = orig.value;
+      } else { reg.removeAttribute('data-em-reg'); }
+    }
+    // Páginas (1 2 3 ...) embaixo da lista
+    const pag = m.querySelector('.rgPager');
+    const tab = m.querySelector('.rgMasterTable');
+    if (pag && tab && pag.tagName !== 'TR' && !tab.contains(pag) && !pag.contains(tab) && (pag.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      (tab.closest('.rgDataDiv') || tab).insertAdjacentElement('afterend', pag);
     }
     // 2) Ordem pelo código (uma vez por abertura da janela)
     if (!ordenouClientes && m.querySelector('tr.rgRow, tr.rgAltRow')) {
@@ -1589,7 +1613,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011800';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011805';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
