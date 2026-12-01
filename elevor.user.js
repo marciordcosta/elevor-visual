@@ -185,7 +185,13 @@
   #Table6[data-em-sem-tabela] #Table9 > tbody > tr:nth-child(2) > td:not(:nth-child(5)) { opacity: .45; pointer-events: none; }
 
   /* ================= PRODUTOS: um cartão só ================= */
-  .tableERP > tbody > tr > td:has(> #Table6) { background: #fff; border-radius: 16px; padding: 14px; box-shadow: var(--sombra); }
+  .tableERP > tbody > tr > td:has(> #Table6) { background: transparent; padding: 0; box-shadow: none; }
+  /* Dois cartões: "Produtos" (adicionar) e, logo abaixo, os itens já adicionados */
+  #Table6 > tbody > tr:not(:has(> td.table-responsive)) { background: #fff; box-shadow: var(--sombra); }
+  #Table6 > tbody > tr:first-child { border-radius: 16px 16px 0 0; padding: 14px 14px 0; margin-bottom: 0 !important; clip-path: inset(-14px -14px 0 -14px); }
+  #Table6 > tbody > tr:not(:first-child):not(:has(> td.table-responsive)) { border-radius: 0 0 16px 16px; padding: 0 14px 14px; clip-path: inset(0 -14px -14px -14px); }
+  #Table6 > tbody > tr:has(> td.table-responsive) { margin-top: 12px; background: #fff; border-radius: 16px; box-shadow: var(--sombra); padding: 2px 14px 6px; }
+  #Table6 > tbody > tr:has(> td.table-responsive):not(:has([id*="_lblValorTotal_"])) { display: none; }
   #Table6, #Table6 > tbody, #Table6 > tbody > tr, #Table6 > tbody > tr > td { display: block; width: 100%; padding: 0; }
   #Table6 > tbody > tr:first-child { margin-bottom: 10px; }
   #Table6 > tbody > tr:first-child font { font-size: 20px !important; font-weight: 800; }
@@ -236,12 +242,12 @@
   #Table9 > tbody > tr:nth-child(n+3) a { font-size: inherit; font-weight: inherit; color: inherit; text-decoration: none; }
 
   /* ================= Itens do pedido: cartões leves ================= */
-  #Table6 td.table-responsive { overflow: visible; margin-top: 14px; }
+  #Table6 td.table-responsive { overflow: visible; margin-top: 0; }
   [id$="_dgdProdutos"], [id$="_dgdProdutos"] > tbody { display: block; width: 100% !important; border: 0 !important; }
   [id$="_dgdProdutos"] > tbody > tr.DataGridHeader, [id$="_dgdProdutos"] > tbody > tr.DataGridPager { display: none; }
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]), select, textarea)) {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px;
-    background: #f6f8fa; border-radius: 14px; margin: 0 0 8px; padding: 12px 14px;
+    background: transparent; border-radius: 0; margin: 0; padding: 12px 0; border-bottom: 1px solid #e9edf1;
   }
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]), select, textarea)) > td {
     display: block; padding: 0; border: 0 !important; text-align: left !important; font-size: 16px; width: auto;
@@ -264,7 +270,7 @@
   [id$="_dgdProdutos"] > tbody > tr.DataGridFooter { display: block; margin-top: 4px; }
   [id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td { display: none !important; }
   [id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td:nth-child(2) {
-    display: block !important; background: #f6f8fa; border-radius: 14px; padding: 14px !important; border: 0 !important;
+    display: block !important; background: transparent; border-radius: 0; padding: 12px 0 8px !important; border: 0 !important;
     font-size: 17px !important; font-weight: 800; color: var(--texto); text-align: center; flex: none;
   }
 
@@ -1457,7 +1463,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011656';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011658';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
