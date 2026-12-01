@@ -505,21 +505,11 @@
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:is(:nth-child(6), :nth-child(8), :nth-child(9))::before { margin: 2px 2px 3px; }
 
   /* ================= Listas de escolha (Forma, Status, Vendedor...): caixa moderna, onde o navegador permite ================= */
-  @supports (appearance: base-select) {
-    .tableERP select, .tableERP select::picker(select) { appearance: base-select; }
-    .tableERP select::picker-icon { color: #6b7885; transition: rotate .2s; }
-    .tableERP select:open::picker-icon { rotate: 180deg; }
-    .tableERP select::picker(select) {
-      border: 0; border-radius: 16px; padding: 8px; margin-top: 6px; background: #fff; color: #1d2a33;
-      box-shadow: 0 10px 32px rgba(20,40,60,.25); max-height: 60vh;
-    }
-    .tableERP select option {
-      display: flex; align-items: center; padding: 14px 16px; border-radius: 12px; font-size: 18px; font-weight: 600; background: transparent; color: #1d2a33;
-    }
-    .tableERP select option::checkmark { display: none; }
-    .tableERP select option:hover, .tableERP select option:focus { background: #eef1f5; }
-    .tableERP select option:checked { background: #e6f4ea; color: #1f7a3d; font-weight: 800; }
-  }
+  /* Listas de escolha (Status, Empresa, Natureza, Vendedor...): padrão nativo do celular, com a seta do próprio aparelho */
+  .tableERP select, .tableERP select::picker(select) { appearance: auto; }
+  .tableERP select.em-nat-sel { width: 100% !important; }
+  .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbArrowCell { display: none !important; }
+  .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbInputCell { width: 100% !important; }
 
   /* Listas dentro de Forma de Pagamento / Frete: abrem do jeito normal do celular (garante que as opções apareçam) */
   .PainelMaisOpcoes select, .PainelMaisOpcoes select::picker(select), select[id$="_drlStatus"], select[id$="_drlStatus"]::picker(select) { appearance: auto !important; }
@@ -1314,7 +1304,7 @@
   const posicaoSegura = (fn) => { const y = window.scrollY; fn(); [30, 150, 400].forEach((t) => setTimeout(() => { if (Math.abs(window.scrollY - y) > 2 && !document.activeElement.matches('input:not(.rcbInput), textarea')) window.scrollTo(0, y); }, t)); };
   function ajustaCombos() {
     if (!mq.matches || !W.$find) return;
-    [['AppContentPlaceHolder_drlCodProdutos', true], ['AppContentPlaceHolder_drlCodNaturezaOperacao', false]].forEach(([suf, soDigitando]) => {
+    [['AppContentPlaceHolder_drlCodProdutos', true]].forEach(([suf, soDigitando]) => {
       const el = document.querySelector('.RadComboBox[id$="' + suf + '"]:not([id*="modal"])');
       if (!el || el.__emCombo) return;
       let c = null;
@@ -1331,12 +1321,49 @@
     });
   }
 
+
+  // Natureza: lista nativa do celular no lugar da caixa do sistema (a caixa continua na página, escondida, e recebe a escolha)
+  function naturezaNativa() {
+    const el = document.querySelector('.RadComboBox[id$="AppContentPlaceHolder_drlCodNaturezaOperacao"]');
+    if (!el || !W.$find) return;
+    let c = null;
+    try { c = W.$find(el.id); } catch (_) { return; }
+    if (!c || !c.get_items) return;
+    const itens = c.get_items(), n = itens.get_count();
+    if (!n) return;
+    const pai = el.parentElement;
+    let sel = pai.querySelector(':scope > select.em-nat-sel');
+    const chave = n + '|' + Array.from({ length: n }, (_, i) => itens.getItem(i).get_value()).join(',');
+    if (!sel) {
+      sel = document.createElement('select');
+      sel.className = 'em-nat-sel CaixaTexto';
+      sel.addEventListener('change', () => {
+        const it = c.findItemByValue(sel.value);
+        if (it) it.select();
+      });
+      el.insertAdjacentElement('afterend', sel);
+      el.setAttribute('data-em-hide', '1');
+    }
+    if (sel.dataset.chave !== chave) {
+      sel.dataset.chave = chave;
+      sel.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const it = itens.getItem(i), o = document.createElement('option');
+        o.value = String(it.get_value());
+        o.textContent = it.get_text();
+        sel.appendChild(o);
+      }
+    }
+    const v = String(c.get_value() || '');
+    if (sel.value !== v && Array.from(sel.options).some((o) => o.value === v)) sel.value = v;
+  }
+
   let agendado = false;
   function agendar() {
     if (agendado) return;
     agendado = true;
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
-    setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { ajustaCombos(); } catch (_) { /* opcional */ } }), 120);
+    setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { ajustaCombos(); naturezaNativa(); } catch (_) { /* opcional */ } }), 120);
   }
   const emLog = [];   // últimos erros e janelas que o sistema tentou abrir (aparece no Diagnóstico)
   window.addEventListener('error', (e) => { emLog.push('ERRO: ' + String(e.message).slice(0, 90) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); if (emLog.length > 8) emLog.shift(); });
@@ -1358,7 +1385,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011615';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011619';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1414,7 +1441,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     enhance();
-    try { ajustaCombos(); } catch (_) { /* opcional */ }
+    try { ajustaCombos(); naturezaNativa(); } catch (_) { /* opcional */ }
     syncPanels();
     /* regra da Natureza removida */
     try { W.Sys.WebForms.PageRequestManager.getInstance().add_endRequest(() => setTimeout(agendar, 80)); } catch (_) { /* usa só o observador */ }
