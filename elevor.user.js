@@ -94,11 +94,12 @@
   .tableERP > tbody > tr:is(:nth-child(2), :nth-child(3), :nth-child(4)) > td {
     background: #fff; margin-top: -10px; box-sizing: border-box;
   }
-  .tableERP > tbody > tr:nth-child(2) > td:nth-child(1) { order: -9; margin-top: 0; width: 62%; border-radius: 16px 0 0 0; padding: 12px 7px 5px 14px; }   /* Empresa (rótulo) */
-  .tableERP > tbody > tr:nth-child(2) > td:nth-child(2) { order: -7; width: 62%; padding: 0 7px 10px 14px; }                                                      /* Empresa */
+  .tableERP > tbody > tr:nth-child(2) > td:nth-child(1) { order: -9; margin-top: 0; width: 100%; border-radius: 16px 16px 0 0; padding: 12px 14px 5px; }   /* Empresa (rótulo) */
+  .tableERP > tbody > tr:nth-child(2) > td:nth-child(2) { order: -7; width: 100%; padding: 0 14px 10px; }                                                      /* Empresa */
   .tableERP > tbody > tr:nth-child(3) > td:nth-child(1) { order: -8; margin-top: 0; width: 38%; border-radius: 0 16px 0 0; padding: 12px 14px 5px 7px; font-size: 0 !important; }                           /* Número (rótulo) */
   .tableERP > tbody > tr:nth-child(3) > td:nth-child(1)::before { content: "Nº do pedido"; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--suave); }
   .tableERP > tbody > tr:nth-child(3) > td:nth-child(2) { order: -6; width: 38%; padding: 0 14px 10px 7px; font-size: 0; }                                         /* Número */
+  .tableERP > tbody > tr:nth-child(3) > td { display: none !important; }   /* Nº do pedido: escondido (aparece na consulta) */
   /* Empresa: letra menor para o nome caber numa linha só, mesmo em celular estreito */
   .tableERP > tbody > tr:nth-child(2) > td:nth-child(2) select { font-size: 15px !important; padding: 8px 8px 8px 12px !important; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .tableERP > tbody > tr:nth-child(3) > td:nth-child(2) > span { display: none; }                                                                 /* Número Origem some */
@@ -523,7 +524,9 @@
 
   /* Listas dentro de Forma de Pagamento / Frete: abrem do jeito normal do celular (garante que as opções apareçam) */
   .PainelMaisOpcoes select, .PainelMaisOpcoes select::picker(select), select[id$="_drlStatus"], select[id$="_drlStatus"]::picker(select) { appearance: auto !important; }
-  select[id$="_drlStatus"] { width: 100% !important; }
+  select[id$="_drlStatus"] { width: 100% !important; max-width: 100% !important; height: 50px !important; min-height: 50px !important; font-size: 18px !important; font-weight: 600 !important; box-sizing: border-box !important; }
+  .tableERP > tbody > tr:nth-child(4) .input-group { min-width: 0; max-width: 100%; overflow: hidden; border-radius: 12px; height: 50px; }
+  .tableERP > tbody > tr:nth-child(4) .input-group > input { height: 50px; min-width: 0; }
   .PainelMaisOpcoes select option { display: block !important; padding: revert !important; background: revert !important; color: revert !important; font-size: 18px; }
 
   /* Caixa travada (só uma opção possível): cinza claro, sem seta, não abre */
@@ -1400,7 +1403,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011638';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011640';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
