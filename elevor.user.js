@@ -1015,15 +1015,6 @@
       const t = textoVar(varDe(tr, n));
       if ((td9.getAttribute('data-em-dp') || '') !== t) { if (t) td9.setAttribute('data-em-dp', t); else td9.removeAttribute('data-em-dp'); }
     });
-    const emEdicao = document.querySelector('[id$="_dgdProdutos"] input[id*="_txtValorEditar_"]');
-    if (emEdicao || cancelarEdit) {
-      if (erroDeDesconto()) cancelarEdit = true;
-      else if (cancelarEdit) {
-        cancelarEdit = false;
-        const cn = emEdicao && emEdicao.closest('tr').querySelector('a[id*="_lnkCancelar_"]');
-        if (cn) cn.click();
-      }
-    }
   }
 
   function enhance() {
@@ -1053,46 +1044,14 @@
       inp.insertAdjacentElement('afterend', mk('+', 1));
     });
 
-    // Desconto em % ao lado do Valor unitário (item em edição). Os dois campos se acompanham:
-    // mexer no % calcula o valor; mexer no valor mostra o %. Ao sistema sempre vai a edição do VALOR.
-    document.querySelectorAll('[id$="_dgdProdutos"] > tbody > tr > td:nth-child(9) input[type="text"]:not([data-em-desc])').forEach((vi) => {
+    // Bloqueio: o valor unitário não pode ficar acima do preço de tabela (sem "desconto negativo").
+    // Preço de tabela deduzido do que o sistema mostra: valor gravado e Var (%). Ex.: 63,00 com Var -3,08 => tabela 65,00
+    document.querySelectorAll('[id$="_dgdProdutos"] > tbody > tr > td:nth-child(9) input[type="text"]:not([data-em-tab])').forEach((vi) => {
       if (vi.closest('tr').classList.contains('DataGridHeader')) return;
-      vi.dataset.emDesc = '1';
-      const td = vi.closest('td');
-      const n = idxDe(vi);
-      // Preço de tabela deduzido do que o sistema mostra: valor gravado e Var (%). Ex.: 63,00 com Var -3,08 => tabela 65,00
-      const v0 = varDe(vi.closest('tr'), n);
-      const salvo = num(vi.value);
-      const tabela = salvo > 0 && 1 + v0 / 100 > 0.01 ? arred(salvo / (1 + v0 / 100)) : salvo;
-      const box = document.createElement('div');
-      box.className = 'em-desc';
-      box.innerHTML = '<span>Desc. %</span><input type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">';
-      const pi = box.querySelector('input');
-      pi.dataset.emDesc = '1';   // sem isso o próprio campo novo seria tratado como "valor unitário" e criaria outro, sem parar
-      td.appendChild(box);
-      // qualquer outra caixa vazia da célula (a que sobrava ao lado) some
-      td.querySelectorAll('input[type="text"]').forEach((o) => { if (o !== vi && o !== pi && !o.value) o.setAttribute('data-em-hide', '1'); });
-      const avisa = () => {
-        vi.dispatchEvent(new Event('input', { bubbles: true }));
-        vi.dispatchEvent(new Event('change', { bubbles: true }));
-      };
-      const mostra = () => {
-        if (!(tabela > 0)) return;
-        const p = (1 - num(vi.value) / tabela) * 100;
-        pi.value = Math.abs(p) < 0.005 ? '' : fmt(p);
-      };
-      let t = null;
-      pi.addEventListener('input', () => {
-        if (!(tabela > 0)) return;
-        vi.value = fmt(Math.max(0, tabela * (1 - num(pi.value) / 100)));
-        clearTimeout(t);
-        t = setTimeout(avisa, 600);
-      });
-      vi.addEventListener('input', () => { if (document.activeElement === vi) mostra(); });
-      vi.addEventListener('change', () => { if (document.activeElement !== pi) mostra(); });
-      mostra();
+      const salvo = num(vi.value), v0 = varDe(vi.closest('tr'), idxDe(vi));
+      vi.dataset.emTab = salvo > 0 && 1 + v0 / 100 > 0.01 ? String(arred(salvo / (1 + v0 / 100))) : '0';
+      vi.dataset.emSalvo = vi.value;
     });
-
     // Forma de pagamento: o visual só trabalha com a "Detalhada" (com Adicionar e lista de formas). A escolha Simples/Detalhada fica escondida,
     // então garante que a Detalhada esteja marcada (no app novo ela pode vir como Simples, sem as formas e sem o botão Adicionar).
     document.querySelectorAll('[id$="_rblTipoFormaPagamento"]').forEach((g) => {
@@ -1103,22 +1062,6 @@
       if (det && !det.checked && Date.now() - ultimaDetalhada > 6000) { ultimaDetalhada = Date.now(); det.click(); }
     });
 
-    // Forma "A Prazo": esconde a escolha do tipo de parcelas (Vencimento / Condição Pgto / Intervalo Dias / Personalizada)
-    // e deixa selecionado "Condição Pgto", para só escolher a condição.
-    // Status automático (a caixa fica escondida): sem pagamento adicionado = Aberto; com pagamento adicionado = Faturar.
-    // Só começa a valer depois que um pagamento é adicionado/removido nesta tela, e nunca mexe em outro status (ex.: Finalizado).
-    const stSel = document.querySelector('select[id$="_drlStatus"]');
-    const pgGrid = document.querySelector('[id$="_WUCFormaPagamento_dgd"]');
-    if (stSel && pgGrid) {
-      const temPag = !!pgGrid.querySelector(':scope > tbody > tr:not(.DataGridHeader):not(.DataGridFooter)');
-      if (pagAnt !== null && temPag !== pagAnt) statusAtivo = true;
-      pagAnt = temPag;
-      if (statusAtivo && (stSel.value === '0' || stSel.value === '3')) {
-        const alvoSt = temPag ? '3' : '0';
-        // Só ajusta o valor (sem disparar a troca do sistema): o Gravar envia o status escolhido
-        if (stSel.value !== alvoSt && Array.from(stSel.options).some((o) => o.value === alvoSt)) stSel.value = alvoSt;
-      }
-    }
     // Consulta de produtos: rotula as células com o nome da coluna e marca as que têm conteúdo (para o visual em cartões)
     document.querySelectorAll('[id$="_pnlConsultaProdutos"] table.datagrid').forEach((t) => {
       const rot = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim());
@@ -1367,7 +1310,7 @@
     if (agendado) return;
     agendado = true;
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
-    setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { regraNatureza(); } catch (_) { /* regra opcional */ } }), 120);
+    setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); /* regra da Natureza removida: vale o padrão do sistema */ }), 120);
   }
   const emLog = [];   // últimos erros e janelas que o sistema tentou abrir (aparece no Diagnóstico)
   window.addEventListener('error', (e) => { emLog.push('ERRO: ' + String(e.message).slice(0, 90) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); if (emLog.length > 8) emLog.shift(); });
@@ -1389,7 +1332,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '290655';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011609';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1446,12 +1389,33 @@
   document.addEventListener('DOMContentLoaded', () => {
     enhance();
     syncPanels();
-    try { regraNatureza(); } catch (_) { /* regra opcional */ }
+    /* regra da Natureza removida */
     try { W.Sys.WebForms.PageRequestManager.getInstance().add_endRequest(() => setTimeout(agendar, 80)); } catch (_) { /* usa só o observador */ }
     new MutationObserver(agendar).observe(document.body, {
       childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'],
     });
     document.addEventListener('click', () => { setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
+    // Valor unitário acima do preço de tabela: não deixa o sistema receber (volta ao valor anterior e avisa)
+    const acimaDaTabela = (vi) => {
+      const tab = parseFloat(vi.dataset.emTab || '0');
+      if (!(tab > 0) || !(num(vi.value) > tab + 0.004)) return false;
+      const aviso = document.createElement('div');
+      aviso.textContent = 'Valor acima da tabela (' + brl(tab) + '). Não é permitido acréscimo.';
+      aviso.style.cssText = 'position:fixed;left:12px;right:12px;top:16px;z-index:4000001;background:#b3261e;color:#fff;padding:12px 14px;border-radius:12px;font:600 15px sans-serif;text-align:center';
+      document.body.appendChild(aviso);
+      setTimeout(() => aviso.remove(), 3500);
+      vi.value = vi.dataset.emSalvo || fmt(tab);
+      return true;
+    };
+    document.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t && t.id && t.id.indexOf('_txtValorEditar_') > -1 && acimaDaTabela(t)) { e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[id*="_lnkAtualizarProduto_"]');
+      const vi = a && a.closest('tr').querySelector('input[id*="_txtValorEditar_"]');
+      if (vi && acimaDaTabela(vi)) { e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
     document.addEventListener('click', (e) => {
       if (e.target.closest && e.target.closest('.em-filtros-barra')) document.documentElement.classList.toggle('em-filtros-abertos');
     }, true);
