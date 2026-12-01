@@ -479,7 +479,8 @@
   .tableERP .btn-group > .btn:has(+ .btn) { border-radius: 16px 0 0 16px; }
   .tableERP .btn-group > .btn::after { display: none; }
   /* Menus que abrem (Copiar, Imprimir): para cima, para não ficarem cortados no fim da página */
-  .tableERP > tbody > tr:has([id$="_btnGravar"]) .dropdown-menu { top: auto !important; bottom: 100% !important; transform: none !important; }
+  .tableERP > tbody > tr:has([id$="_btnGravar"]) .dropdown-menu { top: auto !important; bottom: 100% !important; transform: none !important; max-width: 80vw; }
+  .tableERP > tbody > tr:has([id$="_btnGravar"]) .btn-group:nth-last-child(1) .dropdown-menu, .tableERP > tbody > tr:has([id$="_btnGravar"]) .btn-group:nth-last-child(2) .dropdown-menu { left: auto !important; right: 0 !important; min-width: 0; }
 
   /* ================= Editar item: linha em edição vira cartão, com botões − e + na quantidade ================= */
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) {
@@ -897,9 +898,7 @@
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(7) { order: 7; }
   /* Status, situação e ações */
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(9) { order: 8; flex: 0 0 auto; margin: 6px 6px 0 0; padding: 4px 12px !important; border-radius: 999px; background: #e8f1fb !important; color: #1c5fa8; font-weight: 700; font-size: 13px; }
-  /* Situação (Normal...) com a mesma caixa do Status: mesmo tamanho e formato, só a cor muda */
-  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10) { order: 9; flex: 0 0 auto; margin: 6px 6px 0 0; padding: 4px 12px !important; border-radius: 999px; background: #e6f4ea !important; color: #1f7a3d; font-weight: 700; font-size: 13px; }
-  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10)[data-em-ruim] { background: #fde8e8 !important; color: #b3261e; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10) { order: 9; margin-top: 6px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(11) { order: 10; margin: 6px 0 0 auto; font-size: 20px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(17) { order: 11; margin: 6px 0 0 14px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(18) { display: none; }   /* caixa de seleção: some (continua na página) */
@@ -1243,8 +1242,18 @@
       const sem = ths.map((th) => th.querySelector('input[type="checkbox"]') ? true : /^(Cod|N\.?\s?Op\.?|Transportador|Ex|NF|Obs\.?\s?Adi\.?)$/i.test(th.textContent.replace(/\s+/g, ' ').trim()));
       t.querySelectorAll(':scope > tbody > tr').forEach((tr) => {
         Array.from(tr.children).forEach((td, i) => { if (td.tagName === 'TD') td.toggleAttribute('data-em-x', !!sem[i]); });
-        const sit = tr.children[9];
-        if (sit && sit.tagName === 'TD') sit.toggleAttribute('data-em-ruim', /cancel|exclu|bloque/i.test(sit.textContent));
+        // Status com a mesma caixa (tamanho e formato) que o sistema já põe na Situação; só a cor é diferente
+        const sit = tr.children[9], st = tr.children[8];
+        if (sit && st && sit.tagName === 'TD' && st.tagName === 'TD' && !st.hasAttribute('data-em-copiado') && sit.textContent.trim()) {
+          let badge = sit;
+          sit.querySelectorAll('*').forEach((x) => { if (badge === sit && getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)') badge = x; });
+          const c = getComputedStyle(badge);
+          if (c.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+            st.setAttribute('data-em-copiado', '1');
+            [['padding', c.padding], ['border-radius', c.borderRadius], ['font-size', c.fontSize], ['font-weight', c.fontWeight], ['line-height', c.lineHeight], ['text-transform', c.textTransform], ['letter-spacing', c.letterSpacing]].forEach(([p, v]) => st.style.setProperty(p, v, 'important'));
+            st.style.setProperty('display', 'inline-block', 'important');
+          }
+        }
       });
     });
     // Consulta de pedidos: barra "Filtros" no topo do cartão de filtros (abre/fecha os campos)
@@ -1610,7 +1619,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011820';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011822';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
