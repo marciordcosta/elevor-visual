@@ -273,7 +273,7 @@
   [id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td { display: none !important; }
   [id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td:nth-child(2) {
     display: block !important; background: transparent; border-radius: 0; padding: 12px 0 8px !important; border: 0 !important;
-    font-size: 17px !important; font-weight: 800; color: var(--texto); text-align: center; flex: none;
+    font-size: 14px !important; font-weight: 400; color: var(--suave); text-align: left !important; flex: none;
   }
 
   /* ================= Desconto, Acréscimo, Frete, Observações e, por último, TOTAL ================= */
