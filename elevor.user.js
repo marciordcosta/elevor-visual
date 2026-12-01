@@ -630,6 +630,10 @@
   .modal .rgMasterTable td.rgExpandCol + td + td { flex: 1 0 100%; order: -1; font-size: 17px; font-weight: 800; color: var(--texto, #1d2a33); } /* nome */
   .modal .rgPager, .modal .rgPager table, .modal .rgPager td { display: block; width: 100% !important; text-align: center; }
   .modal .table-responsive { overflow: visible; }
+  /* Páginas (1 2 3 ...) embaixo da lista, e não em cima */
+  .modal .RadGrid { display: flex; flex-direction: column; }
+  .modal .RadGrid > * { order: 1; }
+  .modal .RadGrid > .rgPager, .modal .RadGrid > .rgTopPager, .modal .RadGrid > [class*="rgPager"] { order: 9; margin-top: 8px; }
 
   /* Pesquisa de clientes: o campo "Registros" sobe para a linha do botão Pesquisar (posição ajustada por script) */
   .modal[data-css] .modal-body { position: relative; }
@@ -1585,7 +1589,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011759';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011800';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
