@@ -513,6 +513,7 @@
   /* Listas de escolha (Status, Empresa, Natureza, Vendedor...): padrão nativo do celular, com a seta do próprio aparelho */
   .tableERP select, .tableERP select::picker(select) { appearance: auto; }
   .tableERP select.em-nat-sel { width: 100% !important; }
+  .tableERP select.em-nat-sel, .tableERP select[id$="_drlCodFuncionarios"], .tableERP [id$="_drlCodNaturezaOperacao"] input.rcbInput, .tableERP [id$="_drlCodFuncionarios"] input.rcbInput { font-weight: 400 !important; }
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbArrowCell { display: none !important; }
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbInputCell { width: 100% !important; }
 
@@ -1395,7 +1396,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011633';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011635';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
