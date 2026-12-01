@@ -633,7 +633,7 @@
 
   /* Pesquisa de clientes: o campo "Registros" sobe para a linha do botão Pesquisar (posição ajustada por script) */
   .modal[data-css] .modal-body { position: relative; }
-  [data-em-reg] { position: absolute !important; display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 0 !important; width: auto !important; border: 0 !important; background: transparent !important; z-index: 2; }
+  [data-em-reg] { position: fixed !important; display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 0 !important; width: auto !important; border: 0 !important; background: transparent !important; z-index: 2; }
   [data-em-reg] select { width: 92px !important; min-height: 48px !important; }
 
   /* Janela do cadastro de cliente por cima do pedido (tela cheia) */
@@ -1135,8 +1135,9 @@
       if (e && e !== corpo && !e.querySelector('a, table tr + tr')) { e.setAttribute('data-em-reg', '1'); reg = e; }
     }
     if (reg && botao && corpo) {
-      const rb = botao.getBoundingClientRect(), rc = corpo.getBoundingClientRect();
-      const top = Math.round(rb.top - rc.top + corpo.scrollTop + (rb.height - 48) / 2), left = Math.round(rb.right - rc.left + 14);
+      const rb = botao.getBoundingClientRect();
+      const top = Math.round(rb.top + (rb.height - 48) / 2), left = Math.round(rb.right + 14);
+      if (!m.__emScroll) { m.__emScroll = true; m.addEventListener('scroll', janelaClientes, true); }
       if (reg.style.top !== top + 'px') reg.style.top = top + 'px';
       if (reg.style.left !== left + 'px') reg.style.left = left + 'px';
     }
@@ -1584,7 +1585,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011754';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011759';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
