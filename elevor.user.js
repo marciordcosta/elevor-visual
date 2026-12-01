@@ -459,7 +459,7 @@
   /* ================= Botões de ação no fim da página (não fixos): em grade, todos visíveis ================= */
   .tableERP > tbody > tr:has([id$="_btnGravar"]) > td {
     order: 9;
-    display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: stretch; overflow: visible; white-space: normal !important;
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; overflow: visible; box-sizing: border-box; white-space: normal !important;
     background: #fff; border-radius: 16px; margin: 0; width: 100%; padding: 14px; box-shadow: var(--sombra);
   }
   .tableERP > tbody > tr:has([id$="_btnGravar"]) > td > * { min-width: 0; margin: 0 !important; }
@@ -473,7 +473,7 @@
   }
   /* Copiar e Imprimir vêm como "grupo de botões" (o botão + a setinha do menu): ficam lado a lado, na altura dos outros */
   .tableERP > tbody > tr:has([id$="_btnGravar"]) > td { grid-auto-rows: 58px; }
-  .tableERP .btn-group { display: flex !important; position: relative; height: 58px; }
+  .tableERP .btn-group { display: flex !important; position: relative; height: 58px; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
   .tableERP .btn-group > .btn { flex: 1 1 0; width: auto; min-width: 0; height: 58px; min-height: 0; }
   .tableERP .btn-group > .btn:nth-child(n+2) { flex: 0 0 38px; padding: 0; border-radius: 0 16px 16px 0; }
   .tableERP .btn-group > .btn:has(+ .btn) { border-radius: 16px 0 0 16px; }
@@ -630,6 +630,11 @@
   .modal .rgMasterTable td.rgExpandCol + td + td { flex: 1 0 100%; order: -1; font-size: 17px; font-weight: 800; color: var(--texto, #1d2a33); } /* nome */
   .modal .rgPager, .modal .rgPager table, .modal .rgPager td { display: block; width: 100% !important; text-align: center; }
   .modal .table-responsive { overflow: visible; }
+
+  /* Pesquisa de clientes: o campo "Registros" sobe para a linha do botão Pesquisar (posição ajustada por script) */
+  .modal[data-css] .modal-body { position: relative; }
+  [data-em-reg] { position: absolute !important; display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 0 !important; width: auto !important; border: 0 !important; background: transparent !important; z-index: 2; }
+  [data-em-reg] select { width: 92px !important; min-height: 48px !important; }
 
   /* Janela do cadastro de cliente por cima do pedido (tela cheia) */
   body.em-modal-aberto { overflow: hidden !important; }
@@ -1112,9 +1117,42 @@
     });
   }
 
+  // Pesquisa de clientes: "Registros" ao lado do Pesquisar e lista já ordenada pelo código (1 primeiro)
+  let ordenouClientes = false;
+  function janelaClientes() {
+    const m = document.querySelector('[id$="_modalClientes_pnlClientesModal"]');
+    if (!m || !m.getClientRects().length) { ordenouClientes = false; return; }
+    const botao = m.querySelector('[id$="_modalClientes_btnPesquisar"]');
+    const corpo = m.querySelector('.modal-body');
+    // 1) Registros
+    let reg = m.querySelector('[data-em-reg]');
+    if (!reg) {
+      // acha o texto "Registros" dentro da janela e sobe até o bloco que também tem a caixa de escolha
+      let no = null;
+      try { no = document.evaluate(".//text()[contains(., 'Registros')]", m, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue; } catch (_) { /* sem busca */ }
+      let e = no && no.parentElement;
+      for (let i = 0; i < 5 && e && e !== corpo && !e.querySelector('select, input:not([type="hidden"]), .RadComboBox'); i++) e = e.parentElement;
+      if (e && e !== corpo && !e.querySelector('a, table tr + tr')) { e.setAttribute('data-em-reg', '1'); reg = e; }
+    }
+    if (reg && botao && corpo) {
+      const rb = botao.getBoundingClientRect(), rc = corpo.getBoundingClientRect();
+      const top = Math.round(rb.top - rc.top + corpo.scrollTop + (rb.height - 48) / 2), left = Math.round(rb.right - rc.left + 14);
+      if (reg.style.top !== top + 'px') reg.style.top = top + 'px';
+      if (reg.style.left !== left + 'px') reg.style.left = left + 'px';
+    }
+    // 2) Ordem pelo código (uma vez por abertura da janela)
+    if (!ordenouClientes && m.querySelector('tr.rgRow, tr.rgAltRow')) {
+      ordenouClientes = true;
+      const ths = Array.from(m.querySelectorAll('th'));
+      const th = ths.find((t) => /^s*c[oó]d/i.test(t.textContent) && t.querySelector('a'));
+      if (th && !/rgSorted|sorted/i.test(th.className) && !th.querySelector('input[type="image"][src*="Sort"], img[src*="Sort"], .rgSortAsc, .rgSortDesc')) th.querySelector('a').click();
+    }
+  }
+
   function enhance() {
     if (!mq.matches) return;
     animaPaineis();
+    janelaClientes();
     codigoDoProduto();
     acompanharItens();
     document.querySelectorAll('[id$="_dgdProdutos"] input[type="text"][id*="uantidade"]').forEach((inp) => {
@@ -1546,7 +1584,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011746';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011754';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1594,18 +1632,6 @@
     d.addEventListener('click', () => d.remove());
     document.body.appendChild(d);
   }
-  if (window.__emApp) {
-    document.addEventListener('DOMContentLoaded', () => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('data-em-diag', '');
-      b.textContent = 'Diagnóstico · ' + EM_VERSAO;
-      b.style.cssText = 'position:fixed;left:8px;bottom:70px;z-index:3999999;font:12px sans-serif;padding:6px 10px;border:0;border-radius:8px;background:#444;color:#fff;opacity:.7';
-      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); diagnostico(); });
-      document.body.appendChild(b);
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
     enhance();
     try { ajustaCombos(); naturezaNativa(); } catch (_) { /* opcional */ }
