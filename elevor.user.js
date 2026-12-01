@@ -1342,6 +1342,7 @@
       sel.className = 'em-nat-sel CaixaTexto';
       sel.addEventListener('change', () => {
         const it = c.findItemByValue(sel.value);
+        sel.dataset.pend = sel.value; sel.dataset.pendT = String(Date.now());   // enquanto o sistema não confirma, a lista não volta ao valor antigo
         if (it) it.select();
       });
       el.insertAdjacentElement('afterend', sel);
@@ -1358,6 +1359,10 @@
       }
     }
     const v = String(c.get_value() || '');
+    if (sel.dataset.pend) {
+      if (v === sel.dataset.pend || Date.now() - +sel.dataset.pendT > 6000) delete sel.dataset.pend;
+      else return;
+    }
     if (sel.value !== v && Array.from(sel.options).some((o) => o.value === v)) sel.value = v;
   }
 
@@ -1388,7 +1393,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011623';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011626';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
