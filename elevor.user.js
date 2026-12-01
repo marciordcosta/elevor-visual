@@ -70,8 +70,8 @@
     display: block; box-sizing: border-box; width: 100%;
     background: #fff; border-radius: 16px; padding: 12px 14px 14px; box-shadow: var(--sombra);
   }
-  .tableERP > tbody > tr:nth-child(5) { order: -2; }   /* Cliente */
-  .tableERP > tbody > tr:nth-child(7) { order: -1; }   /* Natureza */
+  .tableERP > tbody > tr:nth-child(5) { order: -1; }   /* Cliente */
+  .tableERP > tbody > tr:nth-child(7) { order: -2; }   /* Natureza */
   .tableERP > tbody > tr:nth-child(8) { order: 0; }    /* Vendedor */
   .tableERP > tbody > tr:is(:nth-child(5), :nth-child(7), :nth-child(8)) > td { order: 0 !important; }
   .tableERP > tbody > tr > td:first-child:not([colspan]),
@@ -86,8 +86,8 @@
     display: block !important; box-sizing: border-box; width: 100%;
     background: #fff !important; border-radius: 16px !important; padding: 12px 14px 14px !important; box-shadow: var(--sombra);
   }
-  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) { order: -2; }
-  .tableERP > tbody > tr:has([id$="_drlCodNaturezaOperacao"]) { order: -1; }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) { order: -1; }
+  .tableERP > tbody > tr:has([id$="_drlCodNaturezaOperacao"]) { order: -2; }
   .tableERP > tbody > tr:has([id$="_drlCodFuncionarios"]) { order: 0; }
 
   /* ================= Bloco 1, num cartão só: Empresa, Número do pedido, Data e Status ================= */
@@ -514,6 +514,10 @@
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:is(:nth-child(6), :nth-child(8), :nth-child(9))::before { margin: 2px 2px 3px; }
 
   /* ================= Listas de escolha (Forma, Status, Vendedor...): caixa moderna, onde o navegador permite ================= */
+  /* Natureza 02: no cartão do Cliente fica só o campo do nome (some código, lupa, novo cliente e o resto) */
+  html[data-em-nat="2"] .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > :not([id$="_drlCodClientes"]) { display: none !important; }
+  html[data-em-nat="2"] .tableERP [id$="_drlCodClientes"].RadComboBox[id] { pointer-events: auto !important; background: var(--campo) !important; border: 2px solid transparent !important; border-radius: 12px !important; min-height: 50px !important; height: 50px !important; width: 100% !important; flex: 1 1 100%; }
+  html[data-em-nat="2"] .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-weight: 400 !important; padding: 0 12px !important; height: 100% !important; font-size: 18px !important; }
   /* Listas de escolha (Status, Empresa, Natureza, Vendedor...): padrão nativo do celular, com a seta do próprio aparelho */
   .tableERP select, .tableERP select::picker(select) { appearance: auto; }
   .tableERP select.em-nat-sel { width: 100% !important; }
@@ -1369,6 +1373,7 @@
       }
     }
     const v = String(c.get_value() || '');
+    document.documentElement.setAttribute('data-em-nat', sel.dataset.pend || v);
     if (sel.dataset.pend) {
       if (v === sel.dataset.pend || Date.now() - +sel.dataset.pendT > 6000) delete sel.dataset.pend;
       else return;
@@ -1403,7 +1408,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011640';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011643';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
