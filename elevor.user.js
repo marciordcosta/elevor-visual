@@ -115,7 +115,7 @@
   /* Calendário ao lado da data */
   .tableERP .input-group { display: flex; flex-wrap: nowrap; width: 100%; }
   .tableERP .input-group > input { flex: 1 1 auto; width: auto !important; border-radius: 12px 0 0 12px !important; }
-  .tableERP .input-group > :not(input):not(.datepicker):not(.datepicker-dropdown):not([class*="datepicker"]), .tableERP .input-group-append > *, .tableERP .input-group-append {
+  .tableERP .input-group > :not(input):not(.datepicker):not(.datepicker-dropdown):not([class*="picker"]), .tableERP .input-group-append > *, .tableERP .input-group-append {
     background: var(--campo) !important; border: 0 !important; border-radius: 0 12px 12px 0; min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: center; color: var(--texto);
   }
 
@@ -564,14 +564,15 @@
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbArrowCell { display: none !important; }
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbInputCell { width: 100% !important; }
 
-  /* Calendário (datepicker do sistema): tabela de verdade, do tamanho da tela, por cima de tudo */
-  .datepicker-dropdown { z-index: 100000 !important; width: min(330px, 94vw) !important; max-width: 94vw; box-sizing: border-box; padding: 8px !important; background: #fff !important; border: 0 !important; border-radius: 16px !important; box-shadow: 0 10px 32px rgba(20,40,60,.28) !important; height: auto !important; min-height: 0 !important; }
-  .datepicker-dropdown table { display: table !important; width: 100% !important; table-layout: fixed; border-collapse: collapse; margin: 0; }
-  .datepicker-dropdown thead { display: table-header-group !important; } .datepicker-dropdown tbody { display: table-row-group !important; }
-  .datepicker-dropdown tr { display: table-row !important; width: auto !important; }
-  .datepicker-dropdown td, .datepicker-dropdown th { display: table-cell !important; width: auto !important; height: 40px; padding: 0 !important; text-align: center; vertical-align: middle; font-size: 15px; font-weight: 400; background-clip: padding-box; box-sizing: border-box; }
-  .datepicker-dropdown .datepicker-switch { font-size: 16px; font-weight: 700; }
-  .datepicker-dropdown td.day, .datepicker-dropdown td.month, .datepicker-dropdown span.month, .datepicker-dropdown span.year { border-radius: 10px; }
+  /* Calendário do sistema (datepicker / datetimepicker): volta a ser uma tabela de verdade, do tamanho da tela, por cima de tudo */
+  .datepicker-dropdown, .bootstrap-datetimepicker-widget { z-index: 100000 !important; width: min(330px, 94vw) !important; max-width: 94vw; box-sizing: border-box; padding: 8px !important; background: #fff !important; border: 0 !important; border-radius: 16px !important; box-shadow: 0 10px 32px rgba(20,40,60,.28) !important; height: auto !important; min-height: 0 !important; display: block; }
+  .datepicker-dropdown[style*="display: none"], .bootstrap-datetimepicker-widget[style*="display: none"] { display: none !important; }
+  .datepicker-dropdown table, .bootstrap-datetimepicker-widget table { display: table !important; width: 100% !important; table-layout: fixed; border-collapse: collapse; margin: 0; }
+  .datepicker-dropdown thead, .bootstrap-datetimepicker-widget thead { display: table-header-group !important; } .datepicker-dropdown tbody, .bootstrap-datetimepicker-widget tbody { display: table-row-group !important; }
+  .datepicker-dropdown tr, .bootstrap-datetimepicker-widget tr { display: table-row !important; width: auto !important; }
+  .datepicker-dropdown td, .bootstrap-datetimepicker-widget td, .datepicker-dropdown th, .bootstrap-datetimepicker-widget th { display: table-cell !important; width: auto !important; height: 40px !important; line-height: 40px !important; padding: 0 !important; text-align: center; vertical-align: middle; font-size: 15px; font-weight: 400; box-sizing: border-box; float: none !important; }
+  .datepicker-dropdown .datepicker-switch, .bootstrap-datetimepicker-widget .datepicker-switch, .datepicker-dropdown .picker-switch, .bootstrap-datetimepicker-widget .picker-switch { font-size: 16px; font-weight: 700; }
+  .datepicker-dropdown td.day, .bootstrap-datetimepicker-widget td.day, .datepicker-dropdown span.month, .bootstrap-datetimepicker-widget span.month, .datepicker-dropdown span.year, .bootstrap-datetimepicker-widget span.year, .datepicker-dropdown span.hour, .bootstrap-datetimepicker-widget span.hour, .datepicker-dropdown span.minute, .bootstrap-datetimepicker-widget span.minute { border-radius: 10px; }
   /* Painéis (Forma de Pagamento, Frete, Arquivos): abrem com uma entrada suave */
   .PainelMaisOpcoes { transition: opacity .25s ease; }
   /* Listas dentro de Forma de Pagamento / Frete: abrem do jeito normal do celular (garante que as opções apareçam) */
@@ -581,7 +582,7 @@
   .tableERP > tbody > tr:nth-child(4) .input-group > input { height: 50px; min-width: 0; flex: 1 1 0; width: 0 !important; font-size: 15px !important; padding: 8px 6px 8px 12px !important; }
   .tableERP > tbody > tr:nth-child(4) input[id$="_txtData"] { font-size: 15px !important; padding-left: 12px !important; padding-right: 6px !important; }
   .tableERP > tbody > tr:nth-child(4) .input-group-append { flex: 0 0 auto; display: flex; }
-  .tableERP > tbody > tr:nth-child(4) .input-group-append .input-group-text, .tableERP > tbody > tr:nth-child(4) .input-group > :not(input):not(.datepicker):not(.datepicker-dropdown):not([class*="datepicker"]) { min-height: 50px !important; height: 50px; padding: 0 10px !important; }
+  .tableERP > tbody > tr:nth-child(4) .input-group-append .input-group-text, .tableERP > tbody > tr:nth-child(4) .input-group > :not(input):not(.datepicker):not(.datepicker-dropdown):not([class*="picker"]) { min-height: 50px !important; height: 50px; padding: 0 10px !important; }
   .PainelMaisOpcoes select option { display: block !important; padding: revert !important; background: revert !important; color: revert !important; font-size: 18px; }
 
   /* Caixa travada (só uma opção possível): cinza claro, sem seta, não abre */
@@ -1545,7 +1546,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011744';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011746';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
