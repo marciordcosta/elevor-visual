@@ -201,12 +201,15 @@
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(6)::before { content: "Valor unitário"; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(2) { display: none; }                                   /* Referência */
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(5) { grid-column: 1 / -1; order: -4; }                  /* Tabela */
-  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) { grid-column: 1 / -1; order: -3; display: flex; flex-wrap: wrap; gap: 0; align-items: center; } /* Produto (sem "gap": os blocos vazios das janelas somavam espaço no fim da linha) */
-  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3)::before { flex: 1 0 100%; margin: 0 2px 5px; }
-  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) .RadComboBox { flex: 1 1 0; margin-right: 8px; }
+  /* Produto: pesquisa sozinha numa linha; abaixo Código + lupa; abaixo Quantidade + Valor unitário */
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) { display: contents; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3)::before { grid-column: 1 / -1; order: -3; margin: 0 2px -4px; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) .RadComboBox { grid-column: 1 / -1; order: -3; width: 100% !important; box-sizing: border-box; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > a.btn { grid-column: 2; order: -2; align-self: end; justify-self: start; min-height: 50px; min-width: 56px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > div:not(.RadComboBox) { position: absolute; width: 0; height: 0; margin: 0; padding: 0; }
-  #Table9 > tbody > tr:nth-child(2) > td:nth-child(1), #Table9 > tbody > tr:nth-child(2) > td:nth-child(4) { order: -2; }
-  #Table9 > tbody > tr:nth-child(2) > td:nth-child(6) { grid-column: 1 / -1; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(1) { order: -2; grid-column: 1; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(4) { order: -1; grid-column: 1; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(6) { grid-column: 2; order: -1; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(7) { grid-column: 1 / -1; order: 3; }   /* Adicionar: depois do estoque */
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(7)::before { content: none; }
   #Table9 input[id$="_btnAdicionarProduto"] {
@@ -1385,7 +1388,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011619';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011623';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
