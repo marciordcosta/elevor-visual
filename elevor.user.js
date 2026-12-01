@@ -1169,13 +1169,6 @@
     if (pag && tab && pag.tagName !== 'TR' && !tab.contains(pag) && !pag.contains(tab) && (pag.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING)) {
       (tab.closest('.rgDataDiv') || tab).insertAdjacentElement('afterend', pag);
     }
-    // 2) Ordem pelo código (uma vez por abertura da janela)
-    if (!ordenouClientes && m.querySelector('tr.rgRow, tr.rgAltRow')) {
-      ordenouClientes = true;
-      const ths = Array.from(m.querySelectorAll('th'));
-      const th = ths.find((t) => /^s*c[oó]d/i.test(t.textContent) && t.querySelector('a'));
-      if (th && !/rgSorted|sorted/i.test(th.className) && !th.querySelector('input[type="image"][src*="Sort"], img[src*="Sort"], .rgSortAsc, .rgSortDesc')) th.querySelector('a').click();
-    }
   }
 
   function enhance() {
@@ -1613,7 +1606,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011815';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011816';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
