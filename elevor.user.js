@@ -514,10 +514,9 @@
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:is(:nth-child(6), :nth-child(8), :nth-child(9))::before { margin: 2px 2px 3px; }
 
   /* ================= Listas de escolha (Forma, Status, Vendedor...): caixa moderna, onde o navegador permite ================= */
-  /* Natureza 02: no cartão do Cliente fica só o campo do nome (some código, lupa, novo cliente e o resto) */
-  html[data-em-nat="2"] .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > :not([id$="_drlCodClientes"]) { display: none !important; }
-  html[data-em-nat="2"] .tableERP [id$="_drlCodClientes"].RadComboBox[id] { pointer-events: auto !important; background: var(--campo) !important; border: 2px solid transparent !important; border-radius: 12px !important; min-height: 50px !important; height: 50px !important; width: 100% !important; flex: 1 1 100%; }
-  html[data-em-nat="2"] .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-weight: 400 !important; padding: 0 12px !important; height: 100% !important; font-size: 18px !important; }
+  /* Natureza 02: no cartão do Cliente some o código, a lupa, o novo cliente e a busca por nome; fica só o que o Elevor mostrar para digitar o nome */
+  html[data-em-nat="2"] .tableERP > tbody > tr:has([id$="_txtCodClientes"]) :is(input[id$="_txtCodClientes"], [id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], [id$="_lblSituacaoCliente"], .em-novo-cli, [id$="_drlCodClientes"].RadComboBox) { display: none !important; }
+
   /* Listas de escolha (Status, Empresa, Natureza, Vendedor...): padrão nativo do celular, com a seta do próprio aparelho */
   .tableERP select, .tableERP select::picker(select) { appearance: auto; }
   .tableERP select.em-nat-sel { width: 100% !important; }
@@ -1411,7 +1410,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011644';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011646';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1429,6 +1428,10 @@
     const cs = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return 'disp=' + c.display + ' vis=' + c.visibility + ' op=' + c.opacity + ' cor=' + c.color + ' h=' + Math.round(r.height) + ' w=' + Math.round(r.width); };
     const curto = (id) => String(id || '').replace(/^.*(ContentPlaceHolder1_AppContentPlaceHolder_)/, '');
     // Itens do pedido: valor, quantidade, total e a coluna "Var" (variação contra a tabela de preço), para entender o que ela mede
+    const rc = document.querySelector('[id$="_txtCodClientes"]');
+    const rtr = rc && rc.closest('tr');
+    L.push('== CLIENTE (natureza=' + document.documentElement.getAttribute('data-em-nat') + ')');
+    if (rtr) rtr.querySelectorAll('input, select, textarea, a, span, div[id]').forEach((e) => { if (e.closest('.rcbSlide')) return; L.push(e.tagName + ' ' + curto(e.id) + ' type=' + (e.type || '-') + ' disp=' + getComputedStyle(e).display + ' val=' + String(e.value || '').slice(0, 20)); });
     L.push('== ITENS (nome | qtd | valor | total | var | tabela)');
     document.querySelectorAll('[id$="_dgdProdutos"] [id*="_lblValorTotal_"]').forEach((sp) => {
       const tr = sp.closest('tr'), n = idxDe(sp);
