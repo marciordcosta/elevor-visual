@@ -212,12 +212,17 @@
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(3)::before { grid-column: 1 / -1; order: -3; margin: 0 2px -4px; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) .RadComboBox { grid-column: 1 / -1; order: -3; width: 100% !important; box-sizing: border-box; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > a.btn { grid-column: 2; order: -2; align-self: end; justify-self: start; min-height: 50px; min-width: 56px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; }
-  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > div:not(.RadComboBox) { position: absolute; width: 0; height: 0; margin: 0; padding: 0; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > div:not(.RadComboBox):not(.em-cod-prod) { position: absolute; width: 0; height: 0; margin: 0; padding: 0; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(1) { order: -2; grid-column: 1; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(4) { order: -1; grid-column: 1; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(6) { grid-column: 2; order: -1; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(7) { grid-column: 1 / -1; order: 3; }   /* Adicionar: depois do estoque */
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(7)::before { content: none; }
+  /* Campos de adicionar produto: peso normal (negrito só nos itens já adicionados); lupa e código saem, o código vira um texto pequeno em cima da caixa */
+  #Table9 :is(input[type="text"], select, .rcbInput, .rcbInputCell input) { font-weight: 400 !important; }
+  #Table9 > tbody > tr:nth-child(2) > td:nth-child(1), #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > a.btn { display: none !important; }
+  .em-cod-prod { grid-column: 1 / -1; order: -3; margin: 0 2px -6px; font-size: 12px; font-weight: 400; color: var(--suave); }
+  .em-cod-prod:empty { display: none; }
   #Table9 input[id$="_btnAdicionarProduto"] {
     width: 100% !important; min-height: 54px; font-size: 19px; font-weight: 800; letter-spacing: .02em;
     background: var(--verde) !important; color: #fff !important; border: 0 !important; border-radius: 14px;
@@ -1041,8 +1046,21 @@
     });
   }
 
+  // Código do produto: texto pequeno em cima da caixa do nome (só quando há produto escolhido)
+  function codigoDoProduto() {
+    const ci = document.querySelector('input[id$="AppContentPlaceHolder_txtCodProdutos"]');
+    const td = document.querySelector('#Table9 > tbody > tr:nth-child(2) > td:nth-child(3)');
+    if (!ci || !td) return;
+    let sp = td.querySelector(':scope > .em-cod-prod');
+    if (!sp) { sp = document.createElement('div'); sp.className = 'em-cod-prod'; const rc = td.querySelector('.RadComboBox'); if (rc) rc.insertAdjacentElement('beforebegin', sp); else td.prepend(sp); }
+    const nome = td.querySelector('.RadComboBox input.rcbInput');
+    const t = ci.value.trim() && nome && nome.value.trim() ? 'Cód. ' + ci.value.trim() : '';
+    if (sp.textContent !== t) sp.textContent = t;
+  }
+
   function enhance() {
     if (!mq.matches) return;
+    codigoDoProduto();
     acompanharItens();
     document.querySelectorAll('[id$="_dgdProdutos"] input[type="text"][id*="uantidade"]').forEach((inp) => {
       if (inp.dataset.emStep) return;
@@ -1439,7 +1457,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011651';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011656';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
