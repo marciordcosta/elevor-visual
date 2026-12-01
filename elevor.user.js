@@ -105,9 +105,12 @@
   .tableERP > tbody > tr:nth-child(3) input[id$="_txtNumero"] { font-weight: 800; color: var(--texto) !important; opacity: 1; }
   .tableERP > tbody > tr:nth-child(4) > td:nth-child(1) { order: -5; padding: 4px 14px 5px; }                                                     /* Data (rótulo) */
   .tableERP > tbody > tr:nth-child(4) > td:nth-child(2) { order: -4; padding: 0 14px 14px; border-radius: 0 0 16px 16px; box-shadow: var(--sombra); }                                                    /* Data */
-  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) { order: -3; width: 100%; margin-top: -10px; padding: 0 14px 14px; background: #fff; border-radius: 0 0 16px 16px; box-shadow: var(--sombra); box-sizing: border-box; }   /* Status: aparece logo abaixo da Data */
-  .tableERP > tbody > tr:nth-child(4) > td:nth-child(2) { border-radius: 0 !important; box-shadow: none !important; }
-  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) > table { margin-top: 0; }
+  /* Status (esquerda) e Data (direita) lado a lado: os blocos internos do Status viram itens do cartão */
+  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]), .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) table, .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) tbody, .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) tr:has([id$="_drlStatus"]) { display: contents !important; }
+  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) tr:has([id$="_drlStatus"]) > td:first-child { order: -5; width: 50% !important; margin-top: -10px; background: #fff; padding: 4px 7px 5px 14px !important; box-sizing: border-box; }
+  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) tr:has([id$="_drlStatus"]) > td:last-child { order: -4; width: 50% !important; margin-top: -10px; background: #fff; padding: 0 7px 14px 14px !important; border-radius: 0 0 0 16px; box-shadow: var(--sombra); box-sizing: border-box; }
+  .tableERP > tbody > tr:nth-child(4) > td:nth-child(1) { width: 50% !important; padding: 4px 14px 5px 7px !important; }
+  .tableERP > tbody > tr:nth-child(4) > td:nth-child(2) { width: 50% !important; padding: 0 14px 14px 7px !important; border-radius: 0 0 16px 0 !important; }
   /* Calendário ao lado da data */
   .tableERP .input-group { display: flex; flex-wrap: nowrap; width: 100%; }
   .tableERP .input-group > input { flex: 1 1 auto; width: auto !important; border-radius: 12px 0 0 12px !important; }
@@ -1397,7 +1400,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011635';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011638';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
