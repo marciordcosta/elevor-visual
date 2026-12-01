@@ -531,6 +531,7 @@
   .tableERP .RadComboBox[data-em-lock] input.rcbInput { color: #98a3af !important; }
   .tableERP .RadComboBox[data-em-lock] .rcbArrowCell a { background-image: none !important; }
 
+  html, body { overflow-anchor: none; scroll-behavior: auto !important; }
   [data-em-hide], [data-em-vazio] { display: none !important; }
 
   /* Calendário que abre ao tocar na data: por cima de tudo e dentro da tela */
@@ -1307,12 +1308,35 @@
     if (item) item.select(); else pendente = false;
   }
 
+
+  // ---- Listas Natureza e Produto: sem "pulo" de tela e, no Produto, a lista só abre quando se digita (filtra a cada letra) ----
+  let ultimaTecla = 0;
+  const posicaoSegura = (fn) => { const y = window.scrollY; fn(); [30, 150, 400].forEach((t) => setTimeout(() => { if (Math.abs(window.scrollY - y) > 2 && !document.activeElement.matches('input:not(.rcbInput), textarea')) window.scrollTo(0, y); }, t)); };
+  function ajustaCombos() {
+    if (!mq.matches || !W.$find) return;
+    [['AppContentPlaceHolder_drlCodProdutos', true], ['AppContentPlaceHolder_drlCodNaturezaOperacao', false]].forEach(([suf, soDigitando]) => {
+      const el = document.querySelector('.RadComboBox[id$="' + suf + '"]:not([id*="modal"])');
+      if (!el || el.__emCombo) return;
+      let c = null;
+      try { c = W.$find(el.id); } catch (_) { /* ainda não criado */ }
+      if (!c) return;
+      el.__emCombo = true;
+      const inp = c.get_inputDomElement && c.get_inputDomElement();
+      if (inp) ['keydown', 'input'].forEach((ev) => inp.addEventListener(ev, () => { ultimaTecla = Date.now(); }));
+      c.add_dropDownOpening((sender, args) => {
+        if (soDigitando && Date.now() - ultimaTecla > 4000) { args.set_cancel(true); return; }
+        const y = window.scrollY;
+        [30, 150, 400].forEach((t) => setTimeout(() => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); }, t));
+      });
+    });
+  }
+
   let agendado = false;
   function agendar() {
     if (agendado) return;
     agendado = true;
     // No máximo ~8 vezes por segundo, mesmo que a página mude sem parar (animações, passar o dedo sobre listas): não pesa o sistema
-    setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); /* regra da Natureza removida: vale o padrão do sistema */ }), 120);
+    setTimeout(() => requestAnimationFrame(() => { agendado = false; enhance(); syncPanels(); try { ajustaCombos(); } catch (_) { /* opcional */ } }), 120);
   }
   const emLog = [];   // últimos erros e janelas que o sistema tentou abrir (aparece no Diagnóstico)
   window.addEventListener('error', (e) => { emLog.push('ERRO: ' + String(e.message).slice(0, 90) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); if (emLog.length > 8) emLog.shift(); });
@@ -1334,7 +1358,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011612';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011615';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1390,6 +1414,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     enhance();
+    try { ajustaCombos(); } catch (_) { /* opcional */ }
     syncPanels();
     /* regra da Natureza removida */
     try { W.Sys.WebForms.PageRequestManager.getInstance().add_endRequest(() => setTimeout(agendar, 80)); } catch (_) { /* usa só o observador */ }
