@@ -533,9 +533,12 @@
   /* ================= Listas de escolha (Forma, Status, Vendedor...): caixa moderna, onde o navegador permite ================= */
   /* Cliente (naturezas normais): o cliente se escolhe pela lupa; o código fica escondido e os ícones dividem a largura, com um espaço reservado para a "carinha" que aparece com o cliente escolhido */
   .tableERP input[id$="_txtCodClientes"][type="text"] { display: none !important; }
-  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > :is([id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], a.em-novo-cli) { flex: 1 1 0 !important; width: auto !important; min-width: 50px; min-height: 56px !important; font-size: 20px; }
-  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { flex: 0 0 56px !important; width: 56px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; background: var(--campo) !important; border-radius: 12px; font-size: 20px; }
-  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child:not(:has([id$="_lblSituacaoCliente"]))::after { content: ""; order: 5; flex: 0 0 56px; height: 56px; }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > :is([id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], a.em-novo-cli, a.em-consumidor) { flex: 1 1 0 !important; width: auto !important; min-width: 50px; min-height: 56px !important; font-size: 20px; }
+  a.em-consumidor { order: 1; display: inline-flex; align-items: center; justify-content: center; background: var(--campo) !important; border: 0 !important; border-radius: 12px; padding: 0; color: var(--verde) !important; font-weight: 800; font-size: 22px !important; text-decoration: none; cursor: pointer; }
+  /* "Carinha" que o sistema manda: ao lado do nome do cliente, sem fundo, na linha de baixo */
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { order: 7; flex: 0 0 auto !important; width: auto; display: inline-flex; align-items: center; background: transparent !important; font-size: 22px; padding: 0 4px; }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child::after { content: ""; order: 5; flex: 0 0 100%; height: 0; margin: -4px 0; }   /* quebra de linha: ícones em cima, nome + carinha embaixo */
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_drlCodClientes"].RadComboBox { flex: 1 1 0 !important; min-width: 0; }
   /* Natureza 02: o cliente 1 (Consumidor) entra sozinho e escondido; o cartão do Cliente some e aparece o campo "Consumidor Final" que o Elevor abre */
   .tableERP > tbody > tr[data-em-cf] {
     display: block !important; box-sizing: border-box; width: 100%; order: -1;
@@ -1216,6 +1219,20 @@
       a.innerHTML = '<i class="fa-regular fa-user-plus"></i>';
       lupaCli.insertAdjacentElement('beforebegin', a);
     }
+    // Cliente: ícone "C" (Consumidor) antes da lupa: coloca o cliente 1
+    if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-consumidor')) {
+      const c = document.createElement('a');
+      c.className = 'btn btn-secondary em-consumidor';
+      c.href = '#';
+      c.title = 'Consumidor';
+      c.textContent = 'C';
+      c.addEventListener('click', (e) => {
+        e.preventDefault();
+        const cc = document.querySelector('[id$="_txtCodClientes"]');
+        if (cc && cc.value.trim() !== '1') { cc.value = '1'; cc.dispatchEvent(new Event('input', { bubbles: true })); cc.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+      lupaCli.insertAdjacentElement('beforebegin', c);
+    }
     // Cliente: mostra o código em texto pequeno embaixo do nome (a caixa do código fica escondida, mas continua valendo)
     const codCli = document.querySelector('[id$="_txtCodClientes"]');
     if (codCli && !codCli.placeholder) codCli.placeholder = 'Código do cliente';
@@ -1469,7 +1486,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011710';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011713';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
