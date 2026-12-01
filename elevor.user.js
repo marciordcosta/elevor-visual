@@ -528,9 +528,12 @@
 
   /* Listas dentro de Forma de Pagamento / Frete: abrem do jeito normal do celular (garante que as opções apareçam) */
   .PainelMaisOpcoes select, .PainelMaisOpcoes select::picker(select), select[id$="_drlStatus"], select[id$="_drlStatus"]::picker(select) { appearance: auto !important; }
-  select[id$="_drlStatus"] { width: 100% !important; max-width: 100% !important; height: 50px !important; min-height: 50px !important; font-size: 18px !important; font-weight: 600 !important; box-sizing: border-box !important; }
-  .tableERP > tbody > tr:nth-child(4) .input-group { min-width: 0; max-width: 100%; overflow: hidden; border-radius: 12px; height: 50px; }
-  .tableERP > tbody > tr:nth-child(4) .input-group > input { height: 50px; min-width: 0; }
+  select[id$="_drlStatus"] { width: 100% !important; max-width: 100% !important; height: 50px !important; min-height: 50px !important; font-size: 15px !important; font-weight: 600 !important; box-sizing: border-box !important; }
+  .tableERP > tbody > tr:nth-child(4) .input-group { min-width: 0; max-width: 100%; border-radius: 12px; height: 50px; flex-wrap: nowrap; }
+  .tableERP > tbody > tr:nth-child(4) .input-group > input { height: 50px; min-width: 0; flex: 1 1 0; width: 0 !important; font-size: 15px !important; padding: 8px 6px 8px 12px !important; }
+  .tableERP > tbody > tr:nth-child(4) input[id$="_txtData"] { font-size: 15px !important; padding-left: 12px !important; padding-right: 6px !important; }
+  .tableERP > tbody > tr:nth-child(4) .input-group-append { flex: 0 0 auto; display: flex; }
+  .tableERP > tbody > tr:nth-child(4) .input-group-append .input-group-text, .tableERP > tbody > tr:nth-child(4) .input-group > :not(input) { min-height: 50px !important; height: 50px; padding: 0 10px !important; }
   .PainelMaisOpcoes select option { display: block !important; padding: revert !important; background: revert !important; color: revert !important; font-size: 18px; }
 
   /* Caixa travada (só uma opção possível): cinza claro, sem seta, não abre */
@@ -1408,7 +1411,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011643';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011644';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
