@@ -70,8 +70,8 @@
     display: block; box-sizing: border-box; width: 100%;
     background: #fff; border-radius: 16px; padding: 12px 14px 14px; box-shadow: var(--sombra);
   }
-  .tableERP > tbody > tr:nth-child(5) { order: -1; }   /* Cliente */
-  .tableERP > tbody > tr:nth-child(7) { order: -2; }   /* Natureza */
+  .tableERP > tbody > tr:nth-child(5) { order: -2; }   /* Cliente */
+  .tableERP > tbody > tr:nth-child(7) { order: -1; }   /* Natureza */
   .tableERP > tbody > tr:nth-child(8) { order: 0; }    /* Vendedor */
   .tableERP > tbody > tr:is(:nth-child(5), :nth-child(7), :nth-child(8)) > td { order: 0 !important; }
   .tableERP > tbody > tr > td:first-child:not([colspan]),
@@ -86,8 +86,8 @@
     display: block !important; box-sizing: border-box; width: 100%;
     background: #fff !important; border-radius: 16px !important; padding: 12px 14px 14px !important; box-shadow: var(--sombra);
   }
-  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) { order: -1; }
-  .tableERP > tbody > tr:has([id$="_drlCodNaturezaOperacao"]) { order: -2; }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) { order: -2; }
+  .tableERP > tbody > tr:has([id$="_drlCodNaturezaOperacao"]) { order: -1; }
   .tableERP > tbody > tr:has([id$="_drlCodFuncionarios"]) { order: 0; }
 
   /* ================= Bloco 1, num cartão só: Empresa, Número do pedido, Data e Status ================= */
@@ -537,7 +537,6 @@
   .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { flex: 0 0 56px !important; width: 56px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; background: var(--campo) !important; border-radius: 12px; font-size: 20px; }
   .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child:not(:has([id$="_lblSituacaoCliente"]))::after { content: ""; order: 5; flex: 0 0 56px; height: 56px; }
   /* Natureza 02: o cliente 1 (Consumidor) entra sozinho e escondido; o cartão do Cliente some e aparece o campo "Consumidor Final" que o Elevor abre */
-  html[data-em-nat="2"] .tableERP > tbody > tr:has([id$="_txtCodClientes"]) { display: none !important; }
   .tableERP > tbody > tr[data-em-cf] {
     display: block !important; box-sizing: border-box; width: 100%; order: -1;
     background: #fff !important; border-radius: 16px !important; padding: 12px 14px 14px !important; box-shadow: var(--sombra);
@@ -1385,6 +1384,7 @@
 
   // Natureza: lista nativa do celular no lugar da caixa do sistema (a caixa continua na página, escondida, e recebe a escolha)
   let yNat = { y: 0, t: 0 };   // posição da tela ao trocar a natureza (volta a ela quando o sistema recarrega)
+  const CLIENTE1_AUTO = false;   // natureza 2 colocar o cliente 1 sozinho (desligado: gerava recarregamentos)
   let cli1T = 0;   // guarda o pedido de "colocar cliente 1" (a caixa da Natureza é recriada quando o sistema recarrega a tela)
   function naturezaNativa() {
     document.querySelectorAll('.tableERP > tbody > tr').forEach((tr) => { const t = tr.firstElementChild; tr.toggleAttribute('data-em-cf', !!t && /^s*Consumidors+Final/i.test(t.textContent)); });
@@ -1404,7 +1404,7 @@
       sel.addEventListener('change', () => {
         const it = c.findItemByValue(sel.value);
         yNat = { y: window.scrollY, t: Date.now() };
-        if (sel.value === '2') cli1T = Date.now();   // depois que o sistema aceitar a natureza, coloca o cliente 1 (Consumidor)
+        if (CLIENTE1_AUTO && sel.value === '2') cli1T = Date.now();   // depois que o sistema aceitar a natureza, coloca o cliente 1 (Consumidor)
         sel.dataset.pend = sel.value; sel.dataset.pendT = String(Date.now());   // enquanto o sistema não confirma, a lista não volta ao valor antigo
         if (it) it.select();
       });
@@ -1469,7 +1469,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011704';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011706';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
