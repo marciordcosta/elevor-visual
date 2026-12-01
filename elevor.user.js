@@ -105,7 +105,8 @@
   .tableERP > tbody > tr:nth-child(3) input[id$="_txtNumero"] { font-weight: 800; color: var(--texto) !important; opacity: 1; }
   .tableERP > tbody > tr:nth-child(4) > td:nth-child(1) { order: -5; padding: 4px 14px 5px; }                                                     /* Data (rótulo) */
   .tableERP > tbody > tr:nth-child(4) > td:nth-child(2) { order: -4; padding: 0 14px 14px; border-radius: 0 0 16px 16px; box-shadow: var(--sombra); }                                                    /* Data */
-  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) { display: none !important; }   /* Status: escondido (fica sempre Aberto) */
+  .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) { order: -3; width: 100%; margin-top: -10px; padding: 0 14px 14px; background: #fff; border-radius: 0 0 16px 16px; box-shadow: var(--sombra); box-sizing: border-box; }   /* Status: aparece logo abaixo da Data */
+  .tableERP > tbody > tr:nth-child(4) > td:nth-child(2) { border-radius: 0 !important; box-shadow: none !important; }
   .tableERP > tbody > tr:nth-child(2) > td[rowspan="6"]:not([align]) > table { margin-top: 0; }
   /* Calendário ao lado da data */
   .tableERP .input-group { display: flex; flex-wrap: nowrap; width: 100%; }
@@ -1332,7 +1333,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011609';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011610';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
