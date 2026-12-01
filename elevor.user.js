@@ -1526,10 +1526,31 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011738';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  // Só no app: quando o calendário abre, guarda como ele ficou (para o Diagnóstico)
+  let calInfo = [];
+  if (window.__emApp) {
+    document.addEventListener('DOMContentLoaded', () => {
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+        if (n.nodeType !== 1 || !/datepicker|datetimepicker|calendar|flatpickr/i.test(String(n.className))) return;
+        setTimeout(() => {
+          try {
+            const st = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return e.tagName + '.' + String(e.className).slice(0, 40) + ' disp=' + c.display + ' pos=' + c.position + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' bg=' + c.backgroundColor + ' ov=' + c.overflow + ' z=' + c.zIndex; };
+            const p = [];
+            for (let e = n.parentElement, i = 0; e && i < 4; e = e.parentElement, i++) p.push(e.tagName + '#' + String(e.id).slice(-24) + '.' + String(e.className).slice(0, 30));
+            calInfo = ['pai: ' + p.join(' < '), st(n)];
+            [n.querySelector('table'), n.querySelector('thead'), n.querySelector('tbody'), n.querySelector('thead tr'), n.querySelector('th'), n.querySelector('td')].forEach((e) => { if (e) calInfo.push(st(e)); });
+            calInfo.push('html: ' + n.outerHTML.replace(/s+/g, ' ').slice(0, 500));
+          } catch (_) { /* ok */ }
+        }, 300);
+      }))).observe(document.body, { childList: true, subtree: true });
+    });
+  }
+  const EM_VERSAO = '011744';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
+    L.push('== CALENDÁRIO (último que abriu)');
+    calInfo.forEach((x) => L.push(x));
     L.push('== JANELAS / ERROS');
     L.push('PÁGINA: ' + location.href.slice(-110));
     L.push('VEIO DE: ' + String(document.referrer).slice(-110));
