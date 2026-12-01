@@ -528,8 +528,8 @@
   /* Cliente (naturezas normais): o cliente se escolhe pela lupa; o código fica escondido e os ícones dividem a largura, com um espaço reservado para a "carinha" que aparece com o cliente escolhido */
   .tableERP input[id$="_txtCodClientes"][type="text"] { display: none !important; }
   .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > :is([id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], a.em-novo-cli) { flex: 1 1 0 !important; width: auto !important; min-width: 50px; min-height: 56px !important; font-size: 20px; }
-  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { flex: 0 0 50px !important; width: 50px; display: inline-flex; align-items: center; justify-content: center; }
-  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child:not(:has([id$="_lblSituacaoCliente"]))::after { content: ""; order: 5; flex: 0 0 50px; height: 50px; }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { flex: 0 0 56px !important; width: 56px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; background: var(--campo) !important; border-radius: 12px; font-size: 20px; }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child:not(:has([id$="_lblSituacaoCliente"]))::after { content: ""; order: 5; flex: 0 0 56px; height: 56px; }
   /* Natureza 02: o cliente 1 (Consumidor) entra sozinho e escondido; o cartão do Cliente some e aparece o campo "Consumidor Final" que o Elevor abre */
   html[data-em-nat="2"] .tableERP > tbody > tr:has([id$="_txtCodClientes"]) { display: none !important; }
   .tableERP > tbody > tr[data-em-cf] {
@@ -1463,7 +1463,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011659';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011700';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
