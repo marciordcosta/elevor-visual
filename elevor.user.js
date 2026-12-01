@@ -459,12 +459,12 @@
   /* ================= Botões de ação no fim da página (não fixos): em grade, todos visíveis ================= */
   .tableERP > tbody > tr:has([id$="_btnGravar"]) > td {
     order: 9;
-    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; overflow: visible; box-sizing: border-box; white-space: normal !important;
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; overflow: visible; box-sizing: border-box; white-space: normal !important;
     background: #fff; border-radius: 16px; margin: 0; width: 100%; padding: 14px; box-shadow: var(--sombra);
   }
   .tableERP > tbody > tr:has([id$="_btnGravar"]) > td > * { min-width: 0; margin: 0 !important; }
   .tableERP input[id$="_btnGravar"] {
-    grid-column: span 2; order: 0; width: 100%; min-width: 0; min-height: 58px; font-size: 19px; font-weight: 800;
+    grid-column: 1 / -1; order: 0; width: 100%; min-width: 0; min-height: 58px; font-size: 19px; font-weight: 800;
     background: var(--verde) !important; color: #fff !important; border: 0 !important; border-radius: 16px; box-shadow: 0 4px 12px rgba(31,122,61,.3);
   }
   .tableERP .BotoesNovo, .tableERP .btn-group > .btn, .tableERP a[id$="_btnImprimir"] {
@@ -474,7 +474,7 @@
   /* Copiar e Imprimir vêm como "grupo de botões" (o botão + a setinha do menu): ficam lado a lado, na altura dos outros */
   .tableERP > tbody > tr:has([id$="_btnGravar"]) > td { grid-auto-rows: 58px; }
   .tableERP .btn-group { display: flex !important; position: relative; height: 58px; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
-  .tableERP .btn-group > .btn { flex: 1 1 0; width: auto; min-width: 0; height: 58px; min-height: 0; }
+  .tableERP .btn-group > .btn { flex: 1 1 0; width: auto; min-width: 0; height: 58px; min-height: 0; white-space: nowrap; overflow: hidden; padding: 0 4px; }
   .tableERP .btn-group > .btn:nth-child(n+2) { flex: 0 0 38px; padding: 0; border-radius: 0 16px 16px 0; }
   .tableERP .btn-group > .btn:has(+ .btn) { border-radius: 16px 0 0 16px; }
   .tableERP .btn-group > .btn::after { display: none; }
@@ -1620,7 +1620,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011824';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011825';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
