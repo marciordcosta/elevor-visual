@@ -363,7 +363,7 @@
   .PainelMaisOpcoes td > :is(select, .RadComboBox) + :not(label):not(br):not(script):not([data-em-hide]) { margin-top: 10px !important; }
   /* Caixa de data com calendário: nunca passa da largura dos outros campos */
   .PainelMaisOpcoes .input-group, .PainelMaisOpcoes .input-group-append { max-width: 100% !important; box-sizing: border-box !important; }
-  .PainelMaisOpcoes .input-group { width: 100% !important; overflow: hidden; border-radius: 12px; }
+  .PainelMaisOpcoes .input-group { width: 100% !important; overflow: visible; border-radius: 12px; position: relative; }
   .PainelMaisOpcoes .input-group > input { min-width: 0 !important; }
   .PainelMaisOpcoes :is(td, div, span):has(> input.datepicker), .PainelMaisOpcoes :is(td, div, span):has(> input[type="datetime"]) { overflow: hidden; border-radius: 12px; }
   input.datepicker, input[type="datetime"] {
@@ -564,6 +564,16 @@
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbArrowCell { display: none !important; }
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbInputCell { width: 100% !important; }
 
+  /* Calendário (datepicker do sistema): tabela de verdade, do tamanho da tela, por cima de tudo */
+  .datepicker-dropdown { z-index: 100000 !important; width: min(330px, 94vw) !important; max-width: 94vw; box-sizing: border-box; padding: 8px !important; background: #fff !important; border: 0 !important; border-radius: 16px !important; box-shadow: 0 10px 32px rgba(20,40,60,.28) !important; height: auto !important; min-height: 0 !important; }
+  .datepicker-dropdown table { display: table !important; width: 100% !important; table-layout: fixed; border-collapse: collapse; margin: 0; }
+  .datepicker-dropdown thead { display: table-header-group !important; } .datepicker-dropdown tbody { display: table-row-group !important; }
+  .datepicker-dropdown tr { display: table-row !important; width: auto !important; }
+  .datepicker-dropdown td, .datepicker-dropdown th { display: table-cell !important; width: auto !important; height: 40px; padding: 0 !important; text-align: center; vertical-align: middle; font-size: 15px; font-weight: 400; background-clip: padding-box; box-sizing: border-box; }
+  .datepicker-dropdown .datepicker-switch { font-size: 16px; font-weight: 700; }
+  .datepicker-dropdown td.day, .datepicker-dropdown td.month, .datepicker-dropdown span.month, .datepicker-dropdown span.year { border-radius: 10px; }
+  /* Painéis (Forma de Pagamento, Frete, Arquivos): abrem com uma entrada suave */
+  .PainelMaisOpcoes { transition: opacity .25s ease; }
   /* Listas dentro de Forma de Pagamento / Frete: abrem do jeito normal do celular (garante que as opções apareçam) */
   .PainelMaisOpcoes select, .PainelMaisOpcoes select::picker(select), select[id$="_drlStatus"], select[id$="_drlStatus"]::picker(select) { appearance: auto !important; }
   select[id$="_drlStatus"] { width: 100% !important; max-width: 100% !important; height: 50px !important; min-height: 50px !important; font-size: 15px !important; font-weight: 600 !important; box-sizing: border-box !important; }
@@ -1080,8 +1090,30 @@
     if (sp.textContent !== t) sp.textContent = t;
   }
 
+  // Painéis que abrem (Pagamento, Frete, Arquivos): a altura cresce aos poucos em vez de aparecer de uma vez
+  function animaPaineis() {
+    document.querySelectorAll('.PainelMaisOpcoes:not([data-em-anim])').forEach((p) => {
+      p.setAttribute('data-em-anim', '1');
+      let vis = getComputedStyle(p).display !== 'none';
+      new MutationObserver(() => {
+        const agora = getComputedStyle(p).display !== 'none';
+        if (agora && !vis && mq.matches) {
+          const h = p.scrollHeight;
+          if (h > 0) {
+            p.style.overflow = 'hidden'; p.style.height = '0px'; p.style.opacity = '0';
+            p.style.transition = 'height .32s ease, opacity .28s ease';
+            requestAnimationFrame(() => requestAnimationFrame(() => { p.style.height = h + 'px'; p.style.opacity = '1'; }));
+            setTimeout(() => { p.style.height = ''; p.style.overflow = ''; p.style.transition = ''; p.style.opacity = ''; }, 380);
+          }
+        }
+        vis = agora;
+      }).observe(p, { attributes: true, attributeFilter: ['style'] });
+    });
+  }
+
   function enhance() {
     if (!mq.matches) return;
+    animaPaineis();
     codigoDoProduto();
     acompanharItens();
     document.querySelectorAll('[id$="_dgdProdutos"] input[type="text"][id*="uantidade"]').forEach((inp) => {
@@ -1494,7 +1526,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011718';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011738';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
