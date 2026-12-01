@@ -187,6 +187,7 @@
   #Table6 > tbody > tr:first-child font { font-size: 20px !important; font-weight: 800; }
   #Table9 { display: block; width: 100%; }
   #Table9 > tbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; width: 100%; max-width: 100%; box-sizing: border-box; }
+  #Table9 .RadComboBox { min-height: 50px; height: 50px; } #Table9 .RadComboBox table { height: 100% !important; } #Table9 .RadComboBox input.rcbInput { height: 100% !important; font-size: 18px !important; }
   #Table9 .RadComboBox, #Table9 select, #Table9 input[type="text"] { max-width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
   #Table9 > tbody > tr:first-child { display: none; }
   #Table9 td:empty { display: none; }
@@ -1394,7 +1395,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011629';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011633';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
