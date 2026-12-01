@@ -1348,6 +1348,7 @@
 
 
   // Natureza: lista nativa do celular no lugar da caixa do sistema (a caixa continua na página, escondida, e recebe a escolha)
+  let cli1T = 0;   // guarda o pedido de "colocar cliente 1" (a caixa da Natureza é recriada quando o sistema recarrega a tela)
   function naturezaNativa() {
     document.querySelectorAll('.tableERP > tbody > tr').forEach((tr) => { const t = tr.firstElementChild; tr.toggleAttribute('data-em-cf', !!t && /^s*Consumidors+Final/i.test(t.textContent)); });
     const el = document.querySelector('.RadComboBox[id$="AppContentPlaceHolder_drlCodNaturezaOperacao"]');
@@ -1365,7 +1366,7 @@
       sel.className = 'em-nat-sel CaixaTexto';
       sel.addEventListener('change', () => {
         const it = c.findItemByValue(sel.value);
-        if (sel.value === '2') sel.dataset.cli1 = String(Date.now());   // depois que o sistema aceitar a natureza, coloca o cliente 1 (Consumidor)
+        if (sel.value === '2') cli1T = Date.now();   // depois que o sistema aceitar a natureza, coloca o cliente 1 (Consumidor)
         sel.dataset.pend = sel.value; sel.dataset.pendT = String(Date.now());   // enquanto o sistema não confirma, a lista não volta ao valor antigo
         if (it) it.select();
       });
@@ -1384,12 +1385,12 @@
     }
     const v = String(c.get_value() || '');
     document.documentElement.setAttribute('data-em-nat', sel.dataset.pend || v);
-    if (sel.dataset.cli1) {
+    if (cli1T) {
       let ocupado = false;
       try { ocupado = W.Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack(); } catch (_) { /* sem informação */ }
-      if (Date.now() - +sel.dataset.cli1 > 10000) delete sel.dataset.cli1;
+      if (Date.now() - cli1T > 15000) cli1T = 0;
       else if (v === '2' && !ocupado) {
-        delete sel.dataset.cli1;
+        cli1T = 0;
         const cc = document.querySelector('[id$="_txtCodClientes"]');
         if (cc && cc.value.trim() !== '1') { cc.value = '1'; cc.dispatchEvent(new Event('input', { bubbles: true })); cc.dispatchEvent(new Event('change', { bubbles: true })); }
       }
@@ -1428,7 +1429,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011647';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011648';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1448,7 +1449,7 @@
     // Itens do pedido: valor, quantidade, total e a coluna "Var" (variação contra a tabela de preço), para entender o que ela mede
     const rc = document.querySelector('[id$="_txtCodClientes"]');
     const rtr = rc && rc.closest('tr');
-    L.push('== CLIENTE (natureza=' + document.documentElement.getAttribute('data-em-nat') + ')');
+    L.push('== CLIENTE (natureza=' + document.documentElement.getAttribute('data-em-nat') + ' pedido-cli1=' + cli1T + ' codigo=' + (rc ? rc.value : '-') + ')');
     if (rtr) rtr.querySelectorAll('input, select, textarea, a, span, div[id]').forEach((e) => { if (e.closest('.rcbSlide')) return; L.push(e.tagName + ' ' + curto(e.id) + ' type=' + (e.type || '-') + ' disp=' + getComputedStyle(e).display + ' val=' + String(e.value || '').slice(0, 20)); });
     L.push('== ITENS (nome | qtd | valor | total | var | tabela)');
     document.querySelectorAll('[id$="_dgdProdutos"] [id*="_lblValorTotal_"]').forEach((sp) => {
