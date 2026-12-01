@@ -522,7 +522,8 @@
   }
 
   /* Listas dentro de Forma de Pagamento / Frete: abrem do jeito normal do celular (garante que as opções apareçam) */
-  .PainelMaisOpcoes select, .PainelMaisOpcoes select::picker(select) { appearance: auto !important; }
+  .PainelMaisOpcoes select, .PainelMaisOpcoes select::picker(select), select[id$="_drlStatus"], select[id$="_drlStatus"]::picker(select) { appearance: auto !important; }
+  select[id$="_drlStatus"] { width: 100% !important; }
   .PainelMaisOpcoes select option { display: block !important; padding: revert !important; background: revert !important; color: revert !important; font-size: 18px; }
 
   /* Caixa travada (só uma opção possível): cinza claro, sem seta, não abre */
@@ -1333,7 +1334,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011610';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011612';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
