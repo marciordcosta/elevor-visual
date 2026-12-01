@@ -227,6 +227,7 @@
   /* Campos de adicionar produto: peso normal (negrito só nos itens já adicionados); lupa e código saem, o código vira um texto pequeno em cima da caixa */
   #Table9 :is(input[type="text"], select, .rcbInput, .rcbInputCell input) { font-weight: 400 !important; }
   #Table9 > tbody > tr:nth-child(2) > td:nth-child(1), #Table9 > tbody > tr:nth-child(2) > td:nth-child(3) > a.btn { display: none !important; }
+  #Table9 .RadComboBox input.rcbInput, #Table9 select[id$="_drlCodProdutosPrecos"] { font-size: 15px !important; line-height: 1.2 !important; padding-left: 14px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
   .em-cod-prod { grid-column: 2; order: -3; margin: 0 2px -4px; align-self: end; text-align: right; font-size: 12px; font-weight: 400; color: var(--suave); }
   .em-cod-prod:empty { display: none; }
   #Table9 input[id$="_btnAdicionarProduto"] {
@@ -1463,7 +1464,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011701';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011702';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
