@@ -897,8 +897,8 @@
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(6) { order: 6; margin-right: 10px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(7) { order: 7; }
   /* Status, situação e ações */
-  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(9) { order: 8; flex: 0 0 auto; margin: 6px 6px 0 0; padding: 4px 12px !important; border-radius: 999px; background: #e8f1fb !important; color: #1c5fa8; font-weight: 700; font-size: 13px; }
-  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10) { order: 9; margin-top: 6px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(9) { order: 3; flex: 0 0 auto; margin: 6px 6px 0 0; padding: 4px 12px !important; border-radius: 999px; background: #e8f1fb !important; color: #1c5fa8; font-weight: 700; font-size: 13px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10) { order: 3; margin-top: 6px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(11) { order: 10; margin: 6px 0 0 auto; font-size: 20px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(17) { order: 11; margin: 6px 0 0 14px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(18) { display: none; }   /* caixa de seleção: some (continua na página) */
