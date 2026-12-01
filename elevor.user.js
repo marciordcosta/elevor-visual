@@ -514,6 +514,7 @@
   .tableERP select, .tableERP select::picker(select) { appearance: auto; }
   .tableERP select.em-nat-sel { width: 100% !important; }
   .tableERP select.em-nat-sel, .tableERP select[id$="_drlCodFuncionarios"], .tableERP [id$="_drlCodNaturezaOperacao"] input.rcbInput, .tableERP [id$="_drlCodFuncionarios"] input.rcbInput { font-weight: 400 !important; }
+  .tableERP select.em-nat-sel, .tableERP [id$="_drlCodNaturezaOperacao"] input.rcbInput { font-size: 14px !important; padding-left: 10px !important; padding-right: 6px !important; text-overflow: ellipsis; }
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbArrowCell { display: none !important; }
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbInputCell { width: 100% !important; }
 
