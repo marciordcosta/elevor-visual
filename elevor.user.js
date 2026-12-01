@@ -115,7 +115,7 @@
   /* Calendário ao lado da data */
   .tableERP .input-group { display: flex; flex-wrap: nowrap; width: 100%; }
   .tableERP .input-group > input { flex: 1 1 auto; width: auto !important; border-radius: 12px 0 0 12px !important; }
-  .tableERP .input-group > :not(input), .tableERP .input-group-append > *, .tableERP .input-group-append {
+  .tableERP .input-group > :not(input):not(.datepicker):not(.datepicker-dropdown):not([class*="datepicker"]), .tableERP .input-group-append > *, .tableERP .input-group-append {
     background: var(--campo) !important; border: 0 !important; border-radius: 0 12px 12px 0; min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: center; color: var(--texto);
   }
 
@@ -555,7 +555,7 @@
   .tableERP > tbody > tr:nth-child(4) .input-group > input { height: 50px; min-width: 0; flex: 1 1 0; width: 0 !important; font-size: 15px !important; padding: 8px 6px 8px 12px !important; }
   .tableERP > tbody > tr:nth-child(4) input[id$="_txtData"] { font-size: 15px !important; padding-left: 12px !important; padding-right: 6px !important; }
   .tableERP > tbody > tr:nth-child(4) .input-group-append { flex: 0 0 auto; display: flex; }
-  .tableERP > tbody > tr:nth-child(4) .input-group-append .input-group-text, .tableERP > tbody > tr:nth-child(4) .input-group > :not(input) { min-height: 50px !important; height: 50px; padding: 0 10px !important; }
+  .tableERP > tbody > tr:nth-child(4) .input-group-append .input-group-text, .tableERP > tbody > tr:nth-child(4) .input-group > :not(input):not(.datepicker):not(.datepicker-dropdown):not([class*="datepicker"]) { min-height: 50px !important; height: 50px; padding: 0 10px !important; }
   .PainelMaisOpcoes select option { display: block !important; padding: revert !important; background: revert !important; color: revert !important; font-size: 18px; }
 
   /* Caixa travada (só uma opção possível): cinza claro, sem seta, não abre */
@@ -1463,7 +1463,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011658';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011659';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
