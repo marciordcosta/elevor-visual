@@ -897,7 +897,9 @@
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(7) { order: 7; }
   /* Status, situação e ações */
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(9) { order: 8; flex: 0 0 auto; margin: 6px 6px 0 0; padding: 4px 12px !important; border-radius: 999px; background: #e8f1fb !important; color: #1c5fa8; font-weight: 700; font-size: 13px; }
-  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10) { order: 9; margin-top: 6px; }
+  /* Situação (Normal...) com a mesma caixa do Status: mesmo tamanho e formato, só a cor muda */
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10) { order: 9; flex: 0 0 auto; margin: 6px 6px 0 0; padding: 4px 12px !important; border-radius: 999px; background: #e6f4ea !important; color: #1f7a3d; font-weight: 700; font-size: 13px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(10)[data-em-ruim] { background: #fde8e8 !important; color: #b3261e; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(11) { order: 10; margin: 6px 0 0 auto; font-size: 20px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(17) { order: 11; margin: 6px 0 0 14px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr:not([style]) > td:nth-child(18) { display: none; }   /* caixa de seleção: some (continua na página) */
@@ -1241,6 +1243,8 @@
       const sem = ths.map((th) => th.querySelector('input[type="checkbox"]') ? true : /^(Cod|N\.?\s?Op\.?|Transportador|Ex|NF|Obs\.?\s?Adi\.?)$/i.test(th.textContent.replace(/\s+/g, ' ').trim()));
       t.querySelectorAll(':scope > tbody > tr').forEach((tr) => {
         Array.from(tr.children).forEach((td, i) => { if (td.tagName === 'TD') td.toggleAttribute('data-em-x', !!sem[i]); });
+        const sit = tr.children[9];
+        if (sit && sit.tagName === 'TD') sit.toggleAttribute('data-em-ruim', /cancel|exclu|bloque/i.test(sit.textContent));
       });
     });
     // Consulta de pedidos: barra "Filtros" no topo do cartão de filtros (abre/fecha os campos)
@@ -1606,7 +1610,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011816';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011820';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
