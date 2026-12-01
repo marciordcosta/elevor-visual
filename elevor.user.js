@@ -526,6 +526,7 @@
   /* Listas de escolha (Status, Empresa, Natureza, Vendedor...): padrão nativo do celular, com a seta do próprio aparelho */
   .tableERP select, .tableERP select::picker(select) { appearance: auto; }
   .tableERP select.em-nat-sel { width: 100% !important; }
+  html[data-em-natsel] .tableERP [id$="_drlCodNaturezaOperacao"].RadComboBox { display: none !important; }
   .tableERP select.em-nat-sel, .tableERP select[id$="_drlCodFuncionarios"], .tableERP [id$="_drlCodNaturezaOperacao"] input.rcbInput, .tableERP [id$="_drlCodFuncionarios"] input.rcbInput { font-weight: 400 !important; }
   .tableERP select.em-nat-sel, .tableERP [id$="_drlCodNaturezaOperacao"] input.rcbInput { font-size: 14px !important; padding-left: 10px !important; padding-right: 6px !important; text-overflow: ellipsis; }
   .RadComboBox[id$="AppContentPlaceHolder_drlCodProdutos"] .rcbArrowCell { display: none !important; }
@@ -1348,6 +1349,7 @@
 
 
   // Natureza: lista nativa do celular no lugar da caixa do sistema (a caixa continua na página, escondida, e recebe a escolha)
+  let yNat = { y: 0, t: 0 };   // posição da tela ao trocar a natureza (volta a ela quando o sistema recarrega)
   let cli1T = 0;   // guarda o pedido de "colocar cliente 1" (a caixa da Natureza é recriada quando o sistema recarrega a tela)
   function naturezaNativa() {
     document.querySelectorAll('.tableERP > tbody > tr').forEach((tr) => { const t = tr.firstElementChild; tr.toggleAttribute('data-em-cf', !!t && /^s*Consumidors+Final/i.test(t.textContent)); });
@@ -1366,11 +1368,13 @@
       sel.className = 'em-nat-sel CaixaTexto';
       sel.addEventListener('change', () => {
         const it = c.findItemByValue(sel.value);
+        yNat = { y: window.scrollY, t: Date.now() };
         if (sel.value === '2') cli1T = Date.now();   // depois que o sistema aceitar a natureza, coloca o cliente 1 (Consumidor)
         sel.dataset.pend = sel.value; sel.dataset.pendT = String(Date.now());   // enquanto o sistema não confirma, a lista não volta ao valor antigo
         if (it) it.select();
       });
       el.insertAdjacentElement('afterend', sel);
+      document.documentElement.setAttribute('data-em-natsel', '1');
       el.setAttribute('data-em-hide', '1');
     }
     if (sel.dataset.chave !== chave) {
@@ -1391,6 +1395,7 @@
       if (Date.now() - cli1T > 15000) cli1T = 0;
       else if (v === '2' && !ocupado) {
         cli1T = 0;
+        yNat = { y: window.scrollY, t: Date.now() };
         const cc = document.querySelector('[id$="_txtCodClientes"]');
         if (cc && cc.value.trim() !== '1') { cc.value = '1'; cc.dispatchEvent(new Event('input', { bubbles: true })); cc.dispatchEvent(new Event('change', { bubbles: true })); }
       }
@@ -1429,7 +1434,7 @@
       setTimeout(() => { mo.disconnect(); salva(); }, 2500);
     }, true);
   }
-  const EM_VERSAO = '011648';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011649';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1492,7 +1497,12 @@
     try { ajustaCombos(); naturezaNativa(); } catch (_) { /* opcional */ }
     syncPanels();
     /* regra da Natureza removida */
-    try { W.Sys.WebForms.PageRequestManager.getInstance().add_endRequest(() => setTimeout(agendar, 80)); } catch (_) { /* usa só o observador */ }
+    try { W.Sys.WebForms.PageRequestManager.getInstance().add_endRequest(() => {
+      // monta a lista de Natureza na hora (antes de a tela ser desenhada) e volta à posição de antes: sem pisca e sem pulo
+      try { naturezaNativa(); } catch (_) { /* opcional */ }
+      if (Date.now() - yNat.t < 8000) { const y = yNat.y; window.scrollTo(0, y); requestAnimationFrame(() => window.scrollTo(0, y)); setTimeout(() => window.scrollTo(0, y), 150); }
+      setTimeout(agendar, 80);
+    }); } catch (_) { /* usa só o observador */ }
     new MutationObserver(agendar).observe(document.body, {
       childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'],
     });
