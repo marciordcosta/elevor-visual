@@ -160,7 +160,7 @@
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] .rcbArrowCell { display: none !important; }
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] table, .tableERP [id$="_drlCodClientes"].RadComboBox[id] td, .tableERP [id$="_drlCodClientes"].RadComboBox[id] .rcbInputCell { border: 0 !important; box-shadow: none !important; background: transparent !important; }
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { border: 0 !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; padding: 4px 2px !important; background: transparent !important; }
-  .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-size: 14px !important; font-weight: 400 !important; text-overflow: ellipsis; }
+  .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-size: 16px !important; font-weight: 800 !important; text-overflow: ellipsis; }
   .em-cod { display: none !important; }
   /* Ordem dos ícones: lupa, novo cliente, mais informações e a "carinha" */
   [id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], [id$="_lblSituacaoCliente"] { flex: 0 0 auto; }
@@ -1613,7 +1613,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011805';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011815';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
