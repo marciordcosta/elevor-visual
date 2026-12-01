@@ -1322,7 +1322,8 @@
       }
     }
     // Cliente: ícone de novo cadastro (abre a tela de cadastro numa guia nova, para não perder o pedido em andamento)
-    const lupaCli = document.querySelector('[id$="_lnkClientes"]');
+    // Os ícones C e Novo cliente só existem na tela de Novo Pedido (na Consulta de Pedidos ficam só os ícones do sistema)
+    const lupaCli = /CD_Pedidos.aspx/i.test(location.pathname) ? document.querySelector('[id$="_lnkClientes"]') : null;
     if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-novo-cli')) {
       const a = document.createElement('a');
       a.className = 'btn btn-secondary em-novo-cli';
@@ -1619,7 +1620,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011822';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '011824';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
