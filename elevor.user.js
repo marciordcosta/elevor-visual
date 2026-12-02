@@ -1142,7 +1142,11 @@
 
   // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
   // Troque/adicione links aqui: { nome: 'texto do botão', url: 'https://...' }
-  const TABELAS = [];
+  const TABELAS = [
+    { nome: 'Catálogo', url: 'https://www.cearasementes.com.br/pagina/catalogo.html' },
+    { nome: 'Revenda', url: 'https://www.cearasementes.com.br/pagina/revenda.html' },
+    { nome: 'Revenda PI', url: 'https://www.cearasementes.com.br/pagina/revenda_pi.html' },
+  ];
   function compartilharLink(nome, url) {
     const txt = nome + ': ' + url;
     try { if (window.ElevorApp && window.ElevorApp.compartilhar) { window.ElevorApp.compartilhar(txt); return; } } catch (_) { /* tenta o próximo */ }
@@ -1631,7 +1635,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '020932';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020934';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
