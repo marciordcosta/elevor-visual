@@ -173,7 +173,7 @@
   html .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-weight: 400 !important; font-size: 14px !important; }
   /* Detalhes do cadastro: ícone do sistema, sem fundo, e só aparece com cliente inserido (como a carinha) */
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkPosicaoCliente"] { grid-column: 11; grid-row: 4; flex: none !important; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; justify-self: center; }
-  html:not([data-em-cli]) html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkPosicaoCliente"] { display: none !important; }
+  html:not([data-em-cli]) .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkPosicaoCliente"] { display: none !important; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { grid-column: 12; grid-row: 4; justify-self: center; }
   .em-busca-cli { order: 0; flex: 1 0 100%; display: flex; gap: 8px; }
   .em-busca-txt { flex: 1 1 0; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 14px; font-size: 17px; border: 0; border-radius: 12px; background: var(--campo, #f1f4f8); color: var(--texto, #1d2a33); }
@@ -1246,7 +1246,14 @@
 
   // Gravar só libera com cliente E natureza de operação informados (só no Novo Pedido)
   function liberaGravar() {
-    try { const c0 = document.querySelector('input[id$="_txtCodClientes"]'); const nm = document.querySelector('[id$="_drlCodClientes"] input.rcbInput'); const tem = !!((c0 && c0.value.trim() && c0.value.trim() !== '0') || (nm && nm.value.trim())); if (document.documentElement.hasAttribute('data-em-cli') !== tem) document.documentElement.toggleAttribute('data-em-cli', tem); } catch (_) { /* opcional */ }
+    // "Tem cliente" = a carinha do sistema está aparecendo (ele só a mostra com cliente); sem ela, usa o código
+    try {
+      const sit = document.querySelector('[id$="_lblSituacaoCliente"]');
+      let tem;
+      if (sit) { const r = sit.getBoundingClientRect(), cs = getComputedStyle(sit); tem = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }
+      else { const c0 = document.querySelector('input[id$="_txtCodClientes"]'); tem = !!(c0 && c0.value.trim() && c0.value.trim() !== '0'); }
+      if (document.documentElement.hasAttribute('data-em-cli') !== tem) document.documentElement.toggleAttribute('data-em-cli', tem);
+    } catch (_) { /* opcional */ }
     if (!/CD_Pedidos.aspx/i.test(location.pathname)) return;
     const btn = document.querySelector('.tableERP input[id$="_btnGravar"]');
     const cli = document.querySelector('input[id$="_txtCodClientes"]');
@@ -1895,7 +1902,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021304';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021306';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
