@@ -315,6 +315,19 @@
     display: block; font-size: 34px !important; font-weight: 800; color: var(--verde); text-align: left;
   }
 
+  /* ================= Bloco nosso: Tabelas (cada link vira um botão que abre o compartilhar do celular) ================= */
+  .em-tabelas { margin: 8px 0 0; }
+  .em-tabelas > .em-tab-tit { display: block; background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--sombra); font-size: 17px; font-weight: 700; color: var(--texto); cursor: pointer; user-select: none; }
+  .em-tabelas > .em-tab-tit::after { content: "›"; float: right; font-size: 26px; line-height: 20px; color: #9aa6b2; }
+  .em-tabelas[data-aberto] > .em-tab-tit { border-radius: 16px 16px 0 0; box-shadow: none; padding-bottom: 8px; }
+  .em-tabelas[data-aberto] > .em-tab-tit::after { content: "⌄"; line-height: 14px; }
+  .em-tab-lista { display: none; background: #fff; border-radius: 0 0 16px 16px; padding: 4px 12px 14px; box-shadow: var(--sombra); }
+  .em-tabelas[data-aberto] > .em-tab-lista { display: flex; flex-direction: column; gap: 8px; }
+  .em-tab-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--campo, #f1f4f8); color: var(--texto); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+  .em-tab-btn::after { content: "↗"; font-size: 18px; color: var(--verde, #1f7a3d); }
+  .em-tab-btn:active { background: var(--verde, #1f7a3d); color: #fff; }
+  .em-tab-btn:active::after { color: #fff; }
+
   /* ================= Forma de pagamento (só a Detalhada) / Frete ================= */
   .tableERP a.LinkMaisOpcoes {
     display: block; background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--sombra);
@@ -1127,6 +1140,34 @@
     });
   }
 
+  // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
+  // Troque/adicione links aqui: { nome: 'texto do botão', url: 'https://...' }
+  const TABELAS = [];
+  function compartilharLink(nome, url) {
+    const txt = nome + ': ' + url;
+    try { if (window.ElevorApp && window.ElevorApp.compartilhar) { window.ElevorApp.compartilhar(txt); return; } } catch (_) { /* tenta o próximo */ }
+    try { if (navigator.share) { navigator.share({ title: nome, text: txt }).catch(() => {}); return; } } catch (_) { /* tenta o próximo */ }
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  }
+  function blocoTabelas() {
+    if (!TABELAS.length) return;
+    if (document.querySelector('.em-tabelas')) return;
+    const arq = document.querySelector('a[id$="_lnkArquivos"]');
+    const tr = arq && arq.closest('tr');
+    if (!tr) return;
+    const nova = document.createElement('tr');
+    nova.innerHTML = '<td align="left" colspan="4"><div class="em-tabelas"><div class="em-tab-tit">Tabelas</div><div class="em-tab-lista"></div></div></td>';
+    const box = nova.querySelector('.em-tabelas'), lista = nova.querySelector('.em-tab-lista');
+    nova.querySelector('.em-tab-tit').addEventListener('click', () => box.toggleAttribute('data-aberto'));
+    TABELAS.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'em-tab-btn'; b.textContent = t.nome;
+      b.addEventListener('click', (e) => { e.preventDefault(); compartilharLink(t.nome, t.url); });
+      lista.appendChild(b);
+    });
+    tr.insertAdjacentElement('afterend', nova);
+  }
+
   // Pesquisa de clientes: "Registros" ao lado do Pesquisar e lista já ordenada pelo código (1 primeiro)
   let ordenouClientes = false;
   function janelaClientes() {
@@ -1191,6 +1232,7 @@
     if (!mq.matches) return;
     animaPaineis();
     janelaClientes();
+    blocoTabelas();
     codigoDoProduto();
     acompanharItens();
     document.querySelectorAll('[id$="_dgdProdutos"] input[type="text"][id*="uantidade"]').forEach((inp) => {
@@ -1589,7 +1631,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '020924';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020932';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
