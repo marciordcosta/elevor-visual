@@ -1266,11 +1266,16 @@
   }
 
   // Pesquisa de clientes: "Registros" ao lado do Pesquisar e lista já ordenada pelo código (1 primeiro)
-  let ordenouClientes = false;
+  let ordenouClientes = false, pesquisouClientes = false;
   function janelaClientes() {
     const m = document.querySelector('[id$="_modalClientes_pnlClientesModal"]');
-    if (!m || !m.getClientRects().length) { ordenouClientes = false; return; }
+    if (!m || !m.getClientRects().length) { ordenouClientes = false; pesquisouClientes = false; return; }
     const botao = m.querySelector('[id$="_modalClientes_btnPesquisar"]');
+    // Ao abrir a janela, já pesquisa (como se tocasse em Pesquisar): a lista aparece sem precisar de outro toque. Só uma vez por abertura.
+    if (!pesquisouClientes && botao && !m.querySelector('.rgRow, .rgAltRow')) {
+      pesquisouClientes = true;
+      setTimeout(() => botao.click(), 150);
+    }
     const corpo = m.querySelector('.modal-body');
     // 1) Registros
     let reg = m.querySelector('[data-em-reg]');
@@ -1749,7 +1754,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021220';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021223';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
