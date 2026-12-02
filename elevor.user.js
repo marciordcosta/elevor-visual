@@ -195,7 +195,8 @@
   #Table6 > tbody > tr:has(> td.table-responsive):not(:has([id*="_lblValorTotal_"])) { display: none; }
   #Table6, #Table6 > tbody, #Table6 > tbody > tr, #Table6 > tbody > tr > td { display: block; width: 100%; padding: 0; }
   #Table6 > tbody > tr:first-child { margin-bottom: 10px; }
-  #Table6 > tbody > tr:first-child font { font-size: 20px !important; font-weight: 800; }
+  #Table6 > tbody > tr:first-child font { display: none !important; }   /* título "Produtos" tirado do card */
+  #Table6 > tbody > tr:first-child { margin-bottom: 0 !important; }
   #Table9 { display: block; width: 100%; }
   #Table9 > tbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; width: 100%; max-width: 100%; box-sizing: border-box; }
   #Table9 .RadComboBox { min-height: 50px; height: 50px; } #Table9 .RadComboBox table { height: 100% !important; } #Table9 .RadComboBox input.rcbInput { height: 100% !important; font-size: 18px !important; }
@@ -316,7 +317,7 @@
   }
 
   /* ================= Bloco nosso: Tabelas (cada link vira um botão que abre o compartilhar do celular) ================= */
-  .em-tabelas { margin: 8px 0 0; }
+  .em-tabelas { margin: 0; }
   .em-tabelas > .em-tab-tit { display: block; background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--sombra); font-size: 17px; font-weight: 700; color: var(--texto); cursor: pointer; user-select: none; }
   .em-tabelas > .em-tab-tit::after { content: "›"; float: right; font-size: 26px; line-height: 20px; color: #9aa6b2; }
   .em-tabelas[data-aberto] > .em-tab-tit { border-radius: 16px 16px 0 0; box-shadow: none; padding-bottom: 8px; }
@@ -485,7 +486,8 @@
     border: 0 !important; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box;
   }
   /* Copiar e Imprimir vêm como "grupo de botões" (o botão + a setinha do menu): ficam lado a lado, na altura dos outros */
-  .tableERP > tbody > tr:has([id$="_btnGravar"]) > td { grid-auto-rows: 58px; }
+  .tableERP > tbody > tr:has([id$="_btnGravar"]) > td { grid-auto-rows: 58px; grid-template-rows: 78px 58px 58px; }
+  .tableERP input[id$="_btnGravar"] { grid-row: 1; align-self: start; height: 58px; }   /* Gravar sozinho em cima, com folga antes dos outros */
   .tableERP .btn-group { display: flex !important; position: relative; height: 58px; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
   .tableERP .btn-group > .btn { flex: 1 1 0; width: auto; min-width: 0; height: 58px; min-height: 0; white-space: nowrap; overflow: hidden; padding: 0 4px; }
   .tableERP .btn-group > .btn:nth-child(n+2) { flex: 0 0 38px; padding: 0; border-radius: 0 16px 16px 0; }
@@ -1454,6 +1456,23 @@
   }
 
   // Marca o título e o painel de cada seção ("Forma de Pagamento", "Frete") quando está aberta, para o visual virar um bloco só
+  // Espaço igual (12px) entre os cards Pagamento, Frete, Arquivos e Tabelas: o sistema deixa folgas diferentes embaixo de cada um
+  function igualaEspaco() {
+    const q = (suf) => document.querySelector('a[id$="' + suf + '"]');
+    const tit = document.querySelector('.em-tabelas > .em-tab-tit');
+    const lista = [q('_lnkFormasPagamento'), q('_lnkTransportador'), q('_lnkArquivos'), tit];
+    for (let i = 1; i < lista.length; i++) {
+      const ant = lista[i - 1], cur = lista[i];
+      if (!ant || !cur || ant.hasAttribute('data-em-open') || !ant.getClientRects().length || !cur.getClientRects().length) continue;
+      const td = cur === tit ? cur.closest('td') : cur.closest('td');
+      if (!td) continue;
+      const dif = 12 - (cur.getBoundingClientRect().top - ant.getBoundingClientRect().bottom);
+      if (Math.abs(dif) < 1) continue;
+      const mt = parseFloat(td.dataset.emMt || '0') + dif;
+      if (mt > -60 && mt < 60) { td.dataset.emMt = String(mt); td.style.marginTop = mt + 'px'; }
+    }
+  }
+
   function syncPanels() {
     document.querySelectorAll('.PainelMaisOpcoes').forEach((p) => {
       const open = getComputedStyle(p).display !== 'none';
@@ -1461,6 +1480,7 @@
       p.toggleAttribute('data-em-open', open);
       if (a) a.toggleAttribute('data-em-open', open);
     });
+    try { igualaEspaco(); } catch (_) { /* opcional */ }
   }
 
   // ---- Regras automáticas da Natureza de Operação ----
@@ -1636,7 +1656,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '020934';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020939';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
