@@ -1008,9 +1008,15 @@
   html.em-consulta [id$="_divOpcaoExpedicao"] tr:has([id$="_btnRelatorioItens"]) { display: none !important; }
   /* Barra "Filtros": os filtros ficam recolhidos; tocar na barra abre/fecha (Pesquisar e Novo ficam sempre à vista) */
   html.em-consulta .em-filtros-barra {
-    display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin: 0 0 12px; padding: 0 16px; border-radius: 12px;
-    background: #eef1f5; color: var(--texto); font-size: 17px; font-weight: 700; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 0 6px; padding: 0 2px; border-radius: 0;
+    background: transparent; color: var(--texto); font-size: 20px; font-weight: 800; cursor: pointer; user-select: none;
   }
+  /* Caixa nossa de filtro da lista (digitou, a lista já filtra) */
+  html.em-consulta .em-fcons { margin: 0 0 12px; }
+  html.em-consulta .em-fcons input { width: 100%; box-sizing: border-box; height: 50px; padding: 0 14px; font-size: 17px; border: 2px solid transparent; border-radius: 12px; background: var(--campo, #f1f4f8); color: var(--texto); }
+  html.em-consulta .em-fcons input:focus { background: #fff; border-color: var(--verde, #1f7a3d); outline: 0; }
+  html.em-consulta .em-fcons small { display: block; padding: 4px 4px 0; color: var(--suave, #6b7885); font-size: 13px; }
+  html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[data-em-filtrado] { display: none !important; }
   html.em-consulta .em-filtros-barra::after { content: "›"; font-size: 26px; line-height: 20px; color: #9aa6b2; }
   html.em-consulta.em-filtros-abertos .em-filtros-barra::after { content: "⌄"; line-height: 14px; }
   html.em-consulta:not(.em-filtros-abertos) main .container .form-group.row:not(:has([id$="_btnPesquisar"])) { display: none !important; }
@@ -1471,6 +1477,25 @@
     }
   }
 
+  // Consulta de pedidos: filtra, na própria tela, os pedidos que já estão na lista (esconde os que não combinam com o texto)
+  function filtraLista() {
+    const inp = document.querySelector('.em-fcons input');
+    if (!inp) return;
+    const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const termos = norm(inp.value).split(/\s+/).filter(Boolean);
+    const linhas = Array.from(document.querySelectorAll('table[id$="_gvwPedidos"] > tbody > tr:not([style])')).filter((tr) => tr.querySelector('td'));
+    let vis = 0;
+    linhas.forEach((tr) => {
+      const txt = tr.dataset.emTxt || (tr.dataset.emTxt = norm(tr.textContent));
+      const ok = termos.every((t) => txt.includes(t));
+      if (ok) vis++;
+      if (tr.hasAttribute('data-em-filtrado') === ok) tr.toggleAttribute('data-em-filtrado', !ok);
+    });
+    const sm = document.querySelector('.em-fcons small');
+    const msg = termos.length ? (vis + ' de ' + linhas.length + ' pedidos') : '';
+    if (sm && sm.textContent !== msg) sm.textContent = msg;
+  }
+
   function enhance() {
     if (!mq.matches) return;
     animaPaineis();
@@ -1555,6 +1580,23 @@
         bar.className = 'em-filtros-barra';
         bar.textContent = 'Filtros';
         cont.insertAdjacentElement('afterbegin', bar);
+      }
+      // A linha "Cliente" do sistema sai (os campos continuam na página); no lugar entra a caixa de filtro da lista
+      if (cont) {
+        Array.from(cont.querySelectorAll('label.col-form-label')).forEach((lb) => {
+          if (/^cliente:?$/i.test(lb.textContent.replace(/\s+/g, ' ').trim())) { const row = lb.closest('.form-group.row'); if (row && !row.hasAttribute('data-em-ocultar')) row.setAttribute('data-em-ocultar', '1'); }
+        });
+        const bar2 = cont.querySelector(':scope > .em-filtros-barra');
+        if (bar2 && !cont.querySelector(':scope > .em-fcons')) {
+          const box = document.createElement('div');
+          box.className = 'em-fcons';
+          box.innerHTML = '<input type="text" placeholder="Filtrar a lista (cliente, pedido, cidade...)" autocomplete="off" enterkeyhint="search"><small></small>';
+          const inp = box.querySelector('input');
+          inp.addEventListener('input', () => filtraLista());
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+          bar2.insertAdjacentElement('afterend', box);
+        }
+        filtraLista();
       }
     }
     // Tabela de preço: vem do cadastro do cliente e não é escolhida na mão (só para o cliente 1, Consumidor).
@@ -1907,7 +1949,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021308';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021313';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
