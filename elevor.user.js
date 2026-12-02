@@ -166,8 +166,8 @@
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px 6px; align-items: center; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-cli { grid-column: 1 / -1; grid-row: 1; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-lista { grid-column: 1 / -1; grid-row: 2; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkClientes"] { grid-column: 1 / 5; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-consumidor { grid-column: 5 / 9; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 4px !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkClientes"] { grid-column: 5 / 9; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-consumidor { grid-column: 1 / 5; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 4px !important; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-novo-cli { grid-column: 9 / 13; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_drlCodClientes"].RadComboBox { grid-column: 1 / 11; grid-row: 4; min-width: 0 !important; width: auto !important; }
   html .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-weight: 400 !important; font-size: 14px !important; }
@@ -692,6 +692,11 @@
   .modal[data-css] .modal-body { position: relative; }
   [data-em-reg] { display: none !important; }
   [data-em-ocultar] { display: none !important; }
+  [data-em-linha] { display: flex !important; flex-wrap: wrap !important; align-items: center; gap: 8px; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; flex: 0 0 100% !important; box-sizing: border-box; }
+  [data-em-linha] > [id$="_modalClientes_txtPesquisaModalClientes"] { flex: 1 1 140px !important; min-width: 0 !important; width: auto !important; max-width: none !important; }
+  [data-em-linha] > [id$="_modalClientes_btnPesquisar"] { flex: 0 0 auto !important; width: auto !important; margin: 0 !important; }
+  [data-em-linha] > .em-reg-esp { flex: 1 0 100% !important; margin: 0 !important; }
+  [data-em-linha] > .em-reg-esp select { flex: 0 0 90px; }
   /* Pesquisa de clientes: caixa no topo com o botão menor ao lado; a quantidade de registros fica numa linha embaixo */
   .modal[data-css] [id$="_modalClientes_txtPesquisaModalClientes"] { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; }
   .modal[data-css] [id$="_modalClientes_btnPesquisar"] { flex: 0 0 auto !important; width: auto !important; min-height: 50px !important; padding: 0 16px !important; font-size: 15px !important; }
@@ -1241,7 +1246,7 @@
 
   // Gravar só libera com cliente E natureza de operação informados (só no Novo Pedido)
   function liberaGravar() {
-    try { const c0 = document.querySelector('input[id$="_txtCodClientes"]'); const tem = !!(c0 && c0.value.trim() && c0.value.trim() !== '0'); if (document.documentElement.hasAttribute('data-em-cli') !== tem) document.documentElement.toggleAttribute('data-em-cli', tem); } catch (_) { /* opcional */ }
+    try { const c0 = document.querySelector('input[id$="_txtCodClientes"]'); const nm = document.querySelector('[id$="_drlCodClientes"] input.rcbInput'); const tem = !!((c0 && c0.value.trim() && c0.value.trim() !== '0') || (nm && nm.value.trim())); if (document.documentElement.hasAttribute('data-em-cli') !== tem) document.documentElement.toggleAttribute('data-em-cli', tem); } catch (_) { /* opcional */ }
     if (!/CD_Pedidos.aspx/i.test(location.pathname)) return;
     const btn = document.querySelector('.tableERP input[id$="_btnGravar"]');
     const cli = document.querySelector('input[id$="_txtCodClientes"]');
@@ -1384,6 +1389,7 @@
       }, 150);
     }
     const corpo = m.querySelector('.modal-body');
+    if (botao && botao.parentElement && !botao.parentElement.hasAttribute('data-em-linha')) botao.parentElement.setAttribute('data-em-linha', '1');
     // "Pesquisar por" (a escolha não é usada) e o rótulo "Pesquisa:" saem; a caixa ganha um texto de ajuda
     const cxp = m.querySelector('[id$="_modalClientes_txtPesquisaModalClientes"]');
     if (cxp && corpo) {
@@ -1889,7 +1895,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021300';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021304';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
