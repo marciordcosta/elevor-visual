@@ -276,6 +276,9 @@
     display: block !important; background: transparent; border-radius: 0; padding: 12px 0 8px !important; border: 0 !important;
     font-size: 14px !important; font-weight: 400; color: var(--suave); text-align: left !important; flex: none;
   }
+  [id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td:nth-child(2):has(.em-frete-btn) { display: flex !important; align-items: center; justify-content: space-between; gap: 10px; }
+  .em-frete-btn { flex: 0 0 auto; border: 0; border-radius: 10px; background: #e8edf2; color: var(--texto, #1d2a33); font-size: 13px; font-weight: 700; padding: 8px 12px; cursor: pointer; }
+  .em-frete-btn:active { background: var(--verde, #1f7a3d); color: #fff; }
 
   /* ================= Desconto, Acréscimo, Frete, Observações e, por último, TOTAL ================= */
   .tableERP > tbody > tr > td[colspan="4"]:has(> table:not(.dataGrid)) { background: transparent; padding: 0; }
@@ -1172,6 +1175,25 @@
     });
   }
 
+  // Botão "Calcular frete" ao lado do Peso Bruto total: frete = peso × 0,6 (sobrescreve o que estiver no campo Valor Frete)
+  function botaoFrete() {
+    document.querySelectorAll('[id$="_dgdProdutos"] > tbody > tr.DataGridFooter > td:nth-child(2)').forEach((td) => {
+      if (td.querySelector('.em-frete-btn') || !/Peso Bruto/i.test(td.textContent)) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'em-frete-btn'; b.textContent = 'Calcular frete';
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        const m = /Peso Bruto:s*([d.,]+)/i.exec(td.textContent);
+        const campo = document.querySelector('input[id$="_txtValorFrete"]');
+        if (!m || !campo) return;
+        campo.value = brl(arred(num(m[1]) * 0.6));
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        campo.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      td.appendChild(b);
+    });
+  }
+
   // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
   // Troque/adicione links aqui: { nome: 'texto do botão', url: 'https://...' }
   const TABELAS = [
@@ -1270,6 +1292,7 @@
     animaPaineis();
     janelaClientes();
     blocoTabelas();
+    botaoFrete();
     descontoVisual();
     codigoDoProduto();
     acompanharItens();
@@ -1687,7 +1710,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '020958';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021001';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
