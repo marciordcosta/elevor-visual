@@ -1242,48 +1242,74 @@
     if (falta.length) { btn.setAttribute('data-em-bloq', falta.join(' e ')); } else { btn.removeAttribute('data-em-bloq'); }
   }
 
-  // Busca de cliente enquanto digita: usa a caixa de busca do próprio sistema (RadComboBox) e mostra as opções como cartões
-  let reqCli = 0;
+  // Busca de cliente enquanto digita: roda a pesquisa da janela da lupa em segundo plano (a janela fica fechada) e mostra as linhas do resultado
+  // como cartões no card do cliente (nome, código, CNPJ, cidade, telefone...). Tocar no cartão = tocar na linha da janela (o sistema seleciona).
+  let reqCli = 0, aguardaCli = null;
+  function renderClientes() {
+    const ctx = aguardaCli; aguardaCli = null;
+    if (!ctx || ctx.meu !== reqCli) return;
+    const { lista, box } = ctx;
+    const m = document.querySelector('[id$="_modalClientes_pnlClientesModal"]');
+    const linhas = m ? Array.from(m.querySelectorAll('tr.rgRow, tr.rgAltRow')).slice(0, 25) : [];
+    lista.replaceChildren();
+    if (!linhas.length && ctx.proximo) { lista.innerHTML = '<div class="em-busca-msg">Buscando...</div>'; ctx.proximo(); return; }
+    if (!linhas.length) { lista.innerHTML = '<div class="em-busca-msg">Nenhum cliente encontrado</div>'; return; }
+    linhas.forEach((tr) => {
+      const cel = Array.from(tr.children).filter((td) => td.tagName === 'TD' && !td.classList.contains('rgExpandCol') && !td.classList.contains('rgGroupCol')).map((td) => td.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      if (!cel.length) return;
+      // a janela tem: código, nome, depois fantasia/CNPJ/cidade/telefone. O nome (a coluna mais comprida das duas primeiras) fica em destaque
+      const iNome = cel.length > 1 && cel[1].length >= cel[0].length ? 1 : 0;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'em-busca-item';
+      const nome = document.createElement('span'); nome.className = 'em-busca-nome'; nome.textContent = cel[iNome];
+      b.appendChild(nome);
+      const resto = cel.filter((_, i) => i !== iNome).join('   ');
+      if (resto) { const r = document.createElement('span'); r.className = 'em-busca-resto'; r.textContent = resto; b.appendChild(r); }
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        lista.replaceChildren();
+        const inp = box.querySelector('input'); if (inp) inp.value = '';
+        tr.click();
+      });
+      lista.appendChild(b);
+    });
+  }
   function filtraClientes(texto, box) {
     let lista = box.parentElement.querySelector(':scope > .em-busca-lista');
     if (!lista) { lista = document.createElement('div'); lista.className = 'em-busca-lista'; box.insertAdjacentElement('afterend', lista); }
-    if (texto.length < 2) { lista.replaceChildren(); return; }
-    const c = combo('_drlCodClientes');
-    if (!c || !c.requestItems) { lista.textContent = ''; return; }
     const meu = ++reqCli;
+    if (texto.length < 2) { aguardaCli = null; lista.replaceChildren(); return; }
+    const m = document.querySelector('[id$="_modalClientes_pnlClientesModal"]');
+    const cx = m && m.querySelector('[id$="_modalClientes_txtPesquisaModalClientes"]');
+    const bt = m && m.querySelector('[id$="_modalClientes_btnPesquisar"]');
+    if (!cx || !bt) { lista.innerHTML = '<div class="em-busca-msg">Use o botão Ver mais</div>'; return; }
     lista.innerHTML = '<div class="em-busca-msg">Buscando...</div>';
-    const mostra = () => {
-      if (meu !== reqCli) return;
-      const its = c.get_items(), n = its.get_count(), out = [];
-      for (let i = 0; i < n && i < 40; i++) out.push(its.getItem(i));
-      lista.replaceChildren();
-      if (!out.length) { lista.innerHTML = '<div class="em-busca-msg">Nenhum cliente encontrado</div>'; return; }
-      out.forEach((it) => {
-        const t = String(it.get_text() || '').trim();
-        const k = t.search(/\s[-|]\s/);
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'em-busca-item';
-        const nome = document.createElement('span'); nome.className = 'em-busca-nome'; nome.textContent = k > 0 ? t.slice(0, k) : t;
-        b.appendChild(nome);
-        if (k > 0) { const r = document.createElement('span'); r.className = 'em-busca-resto'; r.textContent = t.slice(k + 3); b.appendChild(r); }
-        b.addEventListener('click', (e) => {
-          e.preventDefault();
-          lista.replaceChildren();
-          const inp = box.querySelector('input'); if (inp) inp.value = '';
-          try { c.hideDropDown(); } catch (_) { /* ok */ }
-          it.select();
-        });
-        lista.appendChild(b);
-      });
-    };
-    if (!c.__emBusca) {
-      c.__emBusca = true;
-      try { c.add_dropDownOpening((s2, a) => { if (c.__emEsconde) a.set_cancel(true); }); } catch (_) { /* ok */ }
-      try { c.add_itemsRequested(() => { c.__emDepois && c.__emDepois(); }); } catch (_) { /* ok */ }
+    if (!window.__emPrmCli) {
+      window.__emPrmCli = true;
+      try { W.Sys.WebForms.PageRequestManager.getInstance().add_endRequest(() => { if (aguardaCli) setTimeout(renderClientes, 60); }); } catch (_) { /* sem gancho: usa o prazo abaixo */ }
     }
-    c.__emDepois = mostra;
-    c.__emEsconde = true;
-    try { c.requestItems(texto, false); } catch (_) { lista.textContent = ''; }
+    // "Pesquisar por" da janela: letras = por nome; só números = CPF/CNPJ e, se não achar, telefone
+    const soNumeros = /^[0-9.(\-\/) +]+$/.test(texto) && /[0-9]/.test(texto);
+    const modos = soNumeros ? [/cpf|cnpj/i, /telefone|fone|celular/i] : [/^\s*(nome|raz)/i];
+    const trocaModo = (re) => {
+      const sel = Array.from(m.querySelectorAll('select')).find((x) => !x.hasAttribute('data-em-regsel') && !x.closest('.em-reg-esp'));
+      const op = sel && Array.from(sel.options).find((o) => re.test(o.text));
+      if (op) sel.value = op.value;   // sem avisar o sistema: ele lê o valor quando a pesquisa é enviada
+    };
+    const dispara = (tentativa, idx) => {
+      if (meu !== reqCli) return;
+      let ocupado = false;
+      try { ocupado = W.Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack(); } catch (_) { /* ok */ }
+      if (ocupado && tentativa < 20) { setTimeout(() => dispara(tentativa + 1, idx), 200); return; }
+      trocaModo(modos[idx]);
+      cx.value = texto;
+      cx.dispatchEvent(new Event('input', { bubbles: true }));
+      aguardaCli = { meu, lista, box, proximo: idx + 1 < modos.length ? () => dispara(0, idx + 1) : null };
+      bt.click();
+      // plano B: se o sistema não avisar o fim, mostra o que houver depois de 6 segundos
+      setTimeout(() => { if (aguardaCli && aguardaCli.meu === meu) renderClientes(); }, 6000);
+    };
+    dispara(0, 0);
   }
 
   // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
@@ -1836,7 +1862,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021245';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021246';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
