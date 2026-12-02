@@ -323,6 +323,9 @@
   [data-em-risca] { text-decoration: line-through; opacity: .6; }
   .em-novo { display: inline-block; margin-left: 6px; font-weight: 700; color: var(--verde, #1f7a3d); text-decoration: none; }
 
+  /* Gravar opaco enquanto faltar cliente ou natureza de operação */
+  .tableERP input[id$="_btnGravar"][data-em-bloq] { opacity: .4; filter: grayscale(.5); box-shadow: none; }
+
   /* ================= Bloco nosso: Tabelas (cada link vira um botão que abre o compartilhar do celular) ================= */
   .em-tabelas { margin: 0; }
   .em-tabelas > .em-tab-tit { display: block; background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--sombra); font-size: 17px; font-weight: 700; color: var(--texto); cursor: pointer; user-select: none; }
@@ -1208,6 +1211,27 @@
     });
   }
 
+  // Gravar só libera com cliente E natureza de operação informados (só no Novo Pedido)
+  function liberaGravar() {
+    if (!/CD_Pedidos.aspx/i.test(location.pathname)) return;
+    const btn = document.querySelector('.tableERP input[id$="_btnGravar"]');
+    const cli = document.querySelector('input[id$="_txtCodClientes"]');
+    if (!btn || !cli) return;
+    let nat = '';
+    const sel = document.querySelector('select.em-nat-sel');
+    if (sel) nat = String(sel.value || '').trim();
+    else {
+      const c = combo('_drlCodNaturezaOperacao');
+      if (c) nat = String(c.get_value() || '').trim();
+      else { const ri = document.querySelector('[id$="_drlCodNaturezaOperacao"] input.rcbInput, input[id$="_drlCodNaturezaOperacao_Input"]'); if (ri) nat = ri.value.trim(); else return; }
+    }
+    const codCli = cli.value.trim();
+    const falta = [];
+    if (!codCli || codCli === '0') falta.push('cliente');
+    if (!nat || nat === '0' || nat === '-1') falta.push('natureza de operação');
+    if (falta.length) { btn.setAttribute('data-em-bloq', falta.join(' e ')); } else { btn.removeAttribute('data-em-bloq'); }
+  }
+
   // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
   // Troque/adicione links aqui: { nome: 'texto do botão', url: 'https://...' }
   const TABELAS = [
@@ -1306,6 +1330,7 @@
     animaPaineis();
     janelaClientes();
     blocoTabelas();
+    liberaGravar();
     botaoFrete();
     descontoVisual();
     codigoDoProduto();
@@ -1724,7 +1749,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021005';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021113';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1786,7 +1811,18 @@
     new MutationObserver(agendar).observe(document.body, {
       childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'],
     });
-    ['input', 'change', 'blur'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && /_txt(Descontos|DescontoPercentual|Acrescimos)$/.test(e.target.id || '')) agendar(); }, true));
+    ['input', 'change', 'blur'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && (/_txt(Descontos|DescontoPercentual|Acrescimos|CodClientes)$/.test(e.target.id || '') || (e.target.classList && e.target.classList.contains('em-nat-sel')))) agendar(); }, true));
+    // Gravar bloqueado: o toque não chega ao sistema e avisa o que falta
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('input[id$="_btnGravar"][data-em-bloq]');
+      if (!b) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      const d = document.createElement('div');
+      d.textContent = 'Para gravar, informe: ' + b.getAttribute('data-em-bloq') + '.';
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:16px;z-index:4000001;background:#b3261e;color:#fff;padding:12px 14px;border-radius:12px;font:600 15px sans-serif;text-align:center';
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 3000);
+    }, true);
     document.addEventListener('click', () => { requestAnimationFrame(syncPanels); setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
     // Valor unitário acima do preço de tabela: não deixa o sistema receber (volta ao valor anterior e avisa)
     const acimaDaTabela = (vi) => {
