@@ -162,6 +162,9 @@
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { border: 0 !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; padding: 4px 2px !important; background: transparent !important; }
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-size: 16px !important; font-weight: 800 !important; text-overflow: ellipsis; }
   .em-cod { display: none !important; }
+  .em-busca-cli { order: 0; flex: 1 0 100%; display: flex; gap: 8px; }
+  .em-busca-txt { flex: 1 1 0; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 14px; font-size: 17px; border: 0; border-radius: 12px; background: var(--campo, #f1f4f8); color: var(--texto, #1d2a33); }
+  .em-busca-ok { flex: 0 0 auto; height: 50px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--verde, #1f7a3d); color: #fff; font-size: 16px; font-weight: 700; }
   /* Ordem dos ícones: lupa, novo cliente, mais informações e a "carinha" */
   [id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], [id$="_lblSituacaoCliente"] { flex: 0 0 auto; }
   [id$="_lnkClientes"] { order: 2; }
@@ -1266,15 +1269,22 @@
   }
 
   // Pesquisa de clientes: "Registros" ao lado do Pesquisar e lista já ordenada pelo código (1 primeiro)
-  let ordenouClientes = false, pesquisouClientes = false;
+  let ordenouClientes = false, pesquisouClientes = false, buscaCliente = null;   // buscaCliente: { t: texto digitado no card, ate: prazo }
   function janelaClientes() {
     const m = document.querySelector('[id$="_modalClientes_pnlClientesModal"]');
     if (!m || !m.getClientRects().length) { ordenouClientes = false; pesquisouClientes = false; return; }
     const botao = m.querySelector('[id$="_modalClientes_btnPesquisar"]');
     // Ao abrir a janela, já pesquisa (como se tocasse em Pesquisar): a lista aparece sem precisar de outro toque. Só uma vez por abertura.
-    if (!pesquisouClientes && botao && !m.querySelector('.rgRow, .rgAltRow')) {
+    const busca = buscaCliente && Date.now() < buscaCliente.ate ? buscaCliente : null;
+    if (!pesquisouClientes && botao && (busca || !m.querySelector('.rgRow, .rgAltRow'))) {
       pesquisouClientes = true;
-      setTimeout(() => botao.click(), 150);
+      buscaCliente = null;
+      setTimeout(() => {
+        const cx = m.querySelector('[id$="_modalClientes_txtPesquisaModalClientes"]');
+        if (busca && cx) { cx.value = busca.t; cx.dispatchEvent(new Event('input', { bubbles: true })); cx.dispatchEvent(new Event('change', { bubbles: true })); }
+        const b2 = m.querySelector('[id$="_modalClientes_btnPesquisar"]') || botao;
+        b2.click();
+      }, 150);
     }
     const corpo = m.querySelector('.modal-body');
     // 1) Registros
@@ -1483,6 +1493,24 @@
       a.title = 'Novo cliente';
       a.innerHTML = '<i class="fa-regular fa-user-plus"></i>';
       lupaCli.insertAdjacentElement('beforebegin', a);
+    }
+    // Cliente: caixa "Buscar cliente" no card; ao buscar, abre a janela da lupa já pesquisando o texto (no formato de cartões)
+    if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-busca-cli')) {
+      const box = document.createElement('div');
+      box.className = 'em-busca-cli';
+      box.innerHTML = '<input type="text" class="em-busca-txt" placeholder="Buscar cliente (nome, CNPJ...)" enterkeyhint="search" autocomplete="off"><button type="button" class="em-busca-ok">Buscar</button>';
+      const inp = box.querySelector('input');
+      const buscar = () => {
+        const t = inp.value.trim();
+        const lupa = document.querySelector('a[id$="_lnkClientes"]');
+        if (!lupa) return;
+        if (t) buscaCliente = { t, ate: Date.now() + 12000 };
+        inp.blur();
+        lupa.click();
+      };
+      box.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); buscar(); });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); buscar(); } });
+      lupaCli.parentElement.insertBefore(box, lupaCli.parentElement.firstChild);
     }
     // Cliente: ícone "C" (Consumidor) antes da lupa: coloca o cliente 1
     if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-consumidor')) {
@@ -1754,7 +1782,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021223';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021238';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
