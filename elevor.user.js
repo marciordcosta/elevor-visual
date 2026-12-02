@@ -1183,12 +1183,26 @@
       b.type = 'button'; b.className = 'em-frete-btn'; b.textContent = 'Calcular frete';
       b.addEventListener('click', (e) => {
         e.preventDefault();
-        const m = /Peso Bruto:s*([d.,]+)/i.exec(td.textContent);
+        e.stopPropagation();
+        const aviso = (msg, ruim) => {
+          const d = document.createElement('div');
+          d.textContent = msg;
+          d.style.cssText = 'position:fixed;left:12px;right:12px;top:16px;z-index:4000001;color:#fff;padding:12px 14px;border-radius:12px;font:600 15px sans-serif;text-align:center;background:' + (ruim ? '#b3261e' : '#1f7a3d');
+          document.body.appendChild(d);
+          setTimeout(() => d.remove(), 3500);
+        };
+        const m = /Peso Bruto:\s*([\d.,]+)/i.exec(td.textContent);
         const campo = document.querySelector('input[id$="_txtValorFrete"]');
-        if (!m || !campo) return;
-        campo.value = brl(arred(num(m[1]) * 0.6));
-        campo.dispatchEvent(new Event('input', { bubbles: true }));
-        campo.dispatchEvent(new Event('change', { bubbles: true }));
+        if (!m) { aviso('Peso não encontrado: "' + td.textContent.replace(/\s+/g, ' ').trim().slice(0, 50) + '"', true); return; }
+        if (!campo) { aviso('Campo Valor Frete não encontrado', true); return; }
+        const novo = brl(arred(num(m[1]) * 0.6));
+        try { campo.focus({ preventScroll: true }); } catch (_) { /* ok */ }
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        set.call(campo, novo);
+        ['input', 'keyup', 'change'].forEach((ev) => campo.dispatchEvent(new Event(ev, { bubbles: true })));
+        try { campo.blur(); } catch (_) { /* ok */ }
+        aviso('Frete: ' + novo + ' (peso ' + m[1] + ' × 0,6)', false);
+        setTimeout(() => { const c2 = document.querySelector('input[id$="_txtValorFrete"]'); if (c2 && c2.value !== novo) aviso('O sistema trocou o frete para ' + c2.value, true); }, 1800);
       });
       td.appendChild(b);
     });
@@ -1710,7 +1724,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021001';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021005';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
