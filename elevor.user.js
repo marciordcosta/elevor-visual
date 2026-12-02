@@ -1575,18 +1575,9 @@
     if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-busca-cli')) {
       const box = document.createElement('div');
       box.className = 'em-busca-cli';
-      box.innerHTML = '<input type="text" class="em-busca-txt" placeholder="Digite para buscar cliente..." enterkeyhint="search" autocomplete="off"><button type="button" class="em-busca-ok">Ver mais</button>';
+      box.innerHTML = '<input type="text" class="em-busca-txt" placeholder="Digite para buscar cliente..." enterkeyhint="search" autocomplete="off">';
       const inp = box.querySelector('input');
-      const buscar = () => {
-        const t = inp.value.trim();
-        const lupa = document.querySelector('a[id$="_lnkClientes"]');
-        if (!lupa) return;
-        if (t) buscaCliente = { t, ate: Date.now() + 12000 };
-        inp.blur();
-        lupa.click();
-      };
-      box.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); buscar(); });
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); buscar(); } });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); inp.blur(); } });   // Enter só fecha o teclado
       // Ao digitar: pede ao sistema (a busca padrão por nome) e mostra as opções em cartões embaixo da caixa
       let tmr = null;
       inp.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => filtraClientes(inp.value.trim(), box), 300); });
@@ -1862,7 +1853,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021246';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021248';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
