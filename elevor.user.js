@@ -1133,15 +1133,26 @@
     // 1) Registros
     let reg = m.querySelector('[data-em-reg]');
     if (!reg) {
-      // acha o texto "Registros" dentro da janela e sobe até o bloco que também tem a caixa de escolha
+      // acha o texto "Registros" e a PRIMEIRA caixa de escolha que vem depois dele (não a de "Pesquisar por")
       let no = null;
       try { no = document.evaluate(".//text()[contains(., 'Registros')]", m, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue; } catch (_) { /* sem busca */ }
-      let e = no && no.parentElement;
-      for (let i = 0; i < 5 && e && e !== corpo && !e.querySelector('select, input:not([type="hidden"]), .RadComboBox'); i++) e = e.parentElement;
-      if (e && e !== corpo && !e.querySelector('a, table tr + tr')) { e.setAttribute('data-em-reg', '1'); reg = e; }
+      if (no) {
+        const sel = Array.from(m.querySelectorAll('select')).find((x) => no.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (sel) {
+          sel.setAttribute('data-em-regsel', '1');
+          let e = sel;
+          while (e.parentElement && e.parentElement !== corpo && (!e.contains(no) || e === sel)) {
+            const p = e.parentElement;
+            const outros = Array.from(p.querySelectorAll('select, input:not([type="hidden"]), button, a, .RadComboBox')).filter((x) => x !== sel && !sel.contains(x));
+            if (outros.length) break;
+            e = p;
+          }
+          if (e !== sel && e.contains(no)) { e.setAttribute('data-em-reg', '1'); reg = e; }
+        }
+      }
     }
     if (reg && botao) {
-      const orig = reg.querySelector('select');
+      const orig = m.querySelector('select[data-em-regsel]');
       const cont = botao.parentElement;
       if (orig && cont) {
         let esp = cont.querySelector(':scope > .em-reg-esp');
@@ -1155,14 +1166,14 @@
           const ns = esp.querySelector('select');
           Array.from(orig.options).forEach((o) => { const x = document.createElement('option'); x.value = o.value; x.textContent = o.text; ns.appendChild(x); });
           ns.addEventListener('change', () => {
-            const o2 = m.querySelector('[data-em-reg] select');
+            const o2 = m.querySelector('select[data-em-regsel]');
             if (o2) { o2.value = ns.value; o2.dispatchEvent(new Event('change', { bubbles: true })); }
           });
           botao.insertAdjacentElement('afterend', esp);
         }
         const ns = esp.querySelector('select');
         if (ns.value !== orig.value) ns.value = orig.value;
-      } else { reg.removeAttribute('data-em-reg'); }
+      } else if (reg) { reg.removeAttribute('data-em-reg'); }
     }
     // Páginas (1 2 3 ...) embaixo da lista
     const pag = m.querySelector('.rgPager');
@@ -1608,7 +1619,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '011826';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020842';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
