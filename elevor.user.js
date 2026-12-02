@@ -162,6 +162,16 @@
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { border: 0 !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; padding: 4px 2px !important; background: transparent !important; }
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-size: 16px !important; font-weight: 800 !important; text-overflow: ellipsis; }
   .em-cod { display: none !important; }
+  /* Cliente: sem a lupa (a busca é a caixa acima). Em cima: Consumidor e Novo cliente; embaixo: o nome com os detalhes do cadastro e a carinha ao lado */
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child { display: grid !important; grid-template-columns: auto auto minmax(0, 1fr) 44px 36px; gap: 8px; align-items: center; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-cli { grid-column: 1 / -1; grid-row: 1; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-lista { grid-column: 1 / -1; grid-row: 2; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-consumidor { grid-column: 1; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 14px !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkClientes"] { grid-column: 3 / -1; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-novo-cli { grid-column: 2; grid-row: 3; flex: none !important; width: 56px !important; min-width: 0 !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_drlCodClientes"].RadComboBox { grid-column: 1 / 4; grid-row: 4; min-width: 0 !important; width: auto !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkPosicaoCliente"] { grid-column: 4; grid-row: 4; flex: none !important; width: 44px !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { grid-column: 5; grid-row: 4; justify-self: center; }
   .em-busca-cli { order: 0; flex: 1 0 100%; display: flex; gap: 8px; }
   .em-busca-txt { flex: 1 1 0; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 14px; font-size: 17px; border: 0; border-radius: 12px; background: var(--campo, #f1f4f8); color: var(--texto, #1d2a33); }
   .em-busca-lista { order: 0; flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
@@ -1244,6 +1254,7 @@
 
   // Busca de cliente enquanto digita: roda a pesquisa da janela da lupa em segundo plano (a janela fica fechada) e mostra as linhas do resultado
   // como cartões no card do cliente (nome, código, CNPJ, cidade, telefone...). Tocar no cartão = tocar na linha da janela (o sistema seleciona).
+  const BUSCA_AO_DIGITAR = false;   // desligada: a pesquisa em segundo plano (com a janela fechada) deu falha na aplicação
   let reqCli = 0, aguardaCli = null;
   function renderClientes() {
     const ctx = aguardaCli; aguardaCli = null;
@@ -1572,7 +1583,7 @@
       lupaCli.insertAdjacentElement('beforebegin', a);
     }
     // Cliente: caixa "Buscar cliente" no card; ao buscar, abre a janela da lupa já pesquisando o texto (no formato de cartões)
-    if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-busca-cli')) {
+    if (BUSCA_AO_DIGITAR && lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-busca-cli')) {
       const box = document.createElement('div');
       box.className = 'em-busca-cli';
       box.innerHTML = '<input type="text" class="em-busca-txt" placeholder="Digite para buscar cliente..." enterkeyhint="search" autocomplete="off">';
@@ -1853,7 +1864,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021248';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021250';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
