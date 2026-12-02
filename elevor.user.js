@@ -1117,9 +1117,9 @@
           const h = p.scrollHeight;
           if (h > 0) {
             p.style.overflow = 'hidden'; p.style.height = '0px'; p.style.opacity = '0';
-            p.style.transition = 'height .32s ease, opacity .28s ease';
-            requestAnimationFrame(() => requestAnimationFrame(() => { p.style.height = h + 'px'; p.style.opacity = '1'; }));
-            setTimeout(() => { p.style.height = ''; p.style.overflow = ''; p.style.transition = ''; p.style.opacity = ''; }, 380);
+            p.style.transition = 'height .16s ease-out, opacity .14s ease-out';
+            requestAnimationFrame(() => { p.style.height = h + 'px'; p.style.opacity = '1'; });
+            setTimeout(() => { p.style.height = ''; p.style.overflow = ''; p.style.transition = ''; p.style.opacity = ''; }, 200);
           }
         }
         vis = agora;
@@ -1623,7 +1623,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '020919';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020922';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
