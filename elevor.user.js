@@ -543,7 +543,8 @@
   /* Cliente (naturezas normais): o cliente se escolhe pela lupa; o código fica escondido e os ícones dividem a largura, com um espaço reservado para a "carinha" que aparece com o cliente escolhido */
   .tableERP input[id$="_txtCodClientes"][type="text"] { display: none !important; }
   .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > :is([id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], a.em-novo-cli, a.em-consumidor) { flex: 1 1 0 !important; width: auto !important; min-width: 50px; min-height: 56px !important; font-size: 20px; }
-  a.em-consumidor { order: 1; display: inline-flex; align-items: center; justify-content: center; background: var(--campo) !important; border: 0 !important; border-radius: 12px; padding: 0; color: var(--verde) !important; font-weight: 800; font-size: 22px !important; text-decoration: none; cursor: pointer; }
+  a.em-consumidor { order: 1; display: inline-flex; align-items: center; justify-content: center; background: var(--campo) !important; border: 0 !important; border-radius: 12px; padding: 0; color: var(--verde) !important; font-weight: 600; font-size: 11px !important; text-decoration: none; cursor: pointer; }
+  .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-consumidor { flex: 0 0 auto !important; min-width: 0; padding: 0 8px; }
   /* "Carinha" que o sistema manda: ao lado do nome do cliente, sem fundo, na linha de baixo */
   .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { order: 7; flex: 0 0 auto !important; width: auto; display: inline-flex; align-items: center; background: transparent !important; font-size: 22px; padding: 0 4px; }
   .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child::after { content: ""; order: 5; flex: 0 0 100%; height: 0; margin: -4px 0; }   /* quebra de linha: ícones em cima, nome + carinha embaixo */
@@ -1339,7 +1340,7 @@
       c.className = 'btn btn-secondary em-consumidor';
       c.href = '#';
       c.title = 'Consumidor';
-      c.textContent = 'C';
+      c.textContent = 'Consumidor';
       c.addEventListener('click', (e) => {
         e.preventDefault();
         const cc = document.querySelector('[id$="_txtCodClientes"]');
@@ -1619,7 +1620,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '020842';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020916';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
