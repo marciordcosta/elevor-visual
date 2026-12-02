@@ -539,8 +539,8 @@
   /* Item em edição mais compacto: sem a linha da unidade (SC), menos espaço entre os blocos, botões − e + um pouco menores */
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) { gap: 4px; padding-top: 10px; padding-bottom: 10px; }
   /* Itens já adicionados: o total fica na linha de baixo (preto, um pouco maior), com os ícones na ponta */
-  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(10) { flex: 1 0 calc(100% - 96px) !important; margin: 0 !important; color: var(--texto) !important; font-size: 21px !important; font-weight: 400 !important; align-self: center; line-height: 34px; }
-  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(10)::before { font-size: 15px; font-weight: 400; color: var(--texto); }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(10) { flex: 1 0 calc(100% - 96px) !important; margin: 0 !important; color: var(--texto) !important; font-size: 17px !important; font-weight: 400 !important; align-self: center; line-height: 26px; }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(10)::before { font-size: 13px; font-weight: 400; color: var(--texto); }
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(15) { flex: 0 0 auto !important; margin-top: 0 !important; margin-left: auto !important; align-self: center; }
   /* Itens já adicionados: ícones de editar e excluir menores */
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):not(:has(input:not([type=hidden]):not([type=image]), select)) > td:nth-child(15) { margin-top: 2px !important; gap: 8px; }
@@ -1656,7 +1656,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '020939';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020951';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
