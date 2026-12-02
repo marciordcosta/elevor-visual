@@ -316,6 +316,10 @@
     display: block; font-size: 34px !important; font-weight: 800; color: var(--verde); text-align: left;
   }
 
+  /* Desconto/acréscimo geral só no visual: valor do item riscado e o novo ao lado (o sistema não é alterado) */
+  [data-em-risca] { text-decoration: line-through; opacity: .6; }
+  .em-novo { display: inline-block; margin-left: 6px; font-weight: 700; color: var(--verde, #1f7a3d); text-decoration: none; }
+
   /* ================= Bloco nosso: Tabelas (cada link vira um botão que abre o compartilhar do celular) ================= */
   .em-tabelas { margin: 0; }
   .em-tabelas > .em-tab-tit { display: block; background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--sombra); font-size: 17px; font-weight: 700; color: var(--texto); cursor: pointer; user-select: none; }
@@ -1142,6 +1146,32 @@
     });
   }
 
+  // Desconto e acréscimo gerais: o valor unitário e o total de cada item aparecem riscados, com o novo valor ao lado (proporcional). Só visual.
+  function descontoVisual() {
+    const lerCampo = (suf) => { const e = document.querySelector('input[id$="' + suf + '"]'); return e ? num(e.value) : 0; };
+    const spans = Array.from(document.querySelectorAll('[id$="_dgdProdutos"] span[id*="_lblValorTotal_"]')).filter((sp) => !sp.closest('tr.DataGridHeader'));
+    const total = spans.reduce((a, sp) => a + num(sp.textContent), 0);
+    const desc = lerCampo('_txtDescontos') + total * lerCampo('_txtDescontoPercentual') / 100;
+    const f = total > 0 ? (total - desc + lerCampo('_txtAcrescimos')) / total : 1;
+    const ativo = total > 0 && f > 0 && Math.abs(f - 1) > 1e-6;
+    const poe = (orig, valor, aplica) => {
+      if (!orig || !orig.parentElement) return;
+      const td = orig.parentElement;
+      let nv = td.querySelector(':scope > .em-novo');
+      if (!aplica) { if (nv) nv.remove(); orig.removeAttribute('data-em-risca'); return; }
+      const t = 'R$ ' + brl(arred(valor));
+      if (!nv) { nv = document.createElement('span'); nv.className = 'em-novo'; orig.insertAdjacentElement('afterend', nv); }
+      if (nv.textContent !== t) nv.textContent = t;
+      if (!orig.hasAttribute('data-em-risca')) orig.setAttribute('data-em-risca', '1');
+    };
+    spans.forEach((sp) => {
+      const tr = sp.closest('tr'), n = idxDe(sp);
+      const emEdicao = !!tr.querySelector('input[type="text"]');
+      poe(tr.querySelector('[id$="_lblValor_' + n + '"]'), num((tr.querySelector('[id$="_lblValor_' + n + '"]') || {}).textContent) * f, ativo && !emEdicao);
+      poe(sp, num(sp.textContent) * f, ativo && !emEdicao);
+    });
+  }
+
   // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
   // Troque/adicione links aqui: { nome: 'texto do botão', url: 'https://...' }
   const TABELAS = [
@@ -1240,6 +1270,7 @@
     animaPaineis();
     janelaClientes();
     blocoTabelas();
+    descontoVisual();
     codigoDoProduto();
     acompanharItens();
     document.querySelectorAll('[id$="_dgdProdutos"] input[type="text"][id*="uantidade"]').forEach((inp) => {
@@ -1656,7 +1687,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '020951';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020958';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1718,6 +1749,7 @@
     new MutationObserver(agendar).observe(document.body, {
       childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'],
     });
+    ['input', 'change', 'blur'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && /_txt(Descontos|DescontoPercentual|Acrescimos)$/.test(e.target.id || '')) agendar(); }, true));
     document.addEventListener('click', () => { requestAnimationFrame(syncPanels); setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
     // Valor unitário acima do preço de tabela: não deixa o sistema receber (volta ao valor anterior e avisa)
     const acimaDaTabela = (vi) => {
