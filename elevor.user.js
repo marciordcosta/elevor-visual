@@ -1146,6 +1146,7 @@
     { nome: 'Catálogo', url: 'https://www.cearasementes.com.br/pagina/catalogo.html' },
     { nome: 'Revenda', url: 'https://www.cearasementes.com.br/pagina/revenda.html' },
     { nome: 'Revenda PI', url: 'https://www.cearasementes.com.br/pagina/revenda_pi.html' },
+    { nome: 'Revenda 2', url: 'https://www.cearasementes.com.br/pagina/revenda2.html' },
   ];
   function compartilharLink(nome, url) {
     const txt = nome + ': ' + url;
