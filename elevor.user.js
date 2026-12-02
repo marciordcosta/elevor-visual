@@ -1018,6 +1018,10 @@
   html.em-consulta .em-fcons small { display: block; padding: 4px 4px 0; color: var(--suave, #6b7885); font-size: 13px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[data-em-filtrado] { display: none !important; }
   html.em-consulta:not(.em-filtros-abertos) [data-em-cfiltro] { display: none !important; }
+  /* Fechado: só o card "Filtros" (e Pesquisar/Novo embaixo, soltos); aberto: o card cresce e mostra as opções */
+  html.em-consulta:not(.em-filtros-abertos) main .container { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+  html.em-consulta:not(.em-filtros-abertos) .em-filtros-barra { background: #fff; border-radius: 16px; padding: 0 16px; min-height: 58px; margin: 0 0 12px; box-shadow: var(--sombra); }
+  html.em-consulta:not(.em-filtros-abertos) [id$="_btnNovo"] { background: #fff !important; box-shadow: var(--sombra); }
   html.em-consulta .em-filtros-barra::after { content: "›"; font-size: 26px; line-height: 20px; color: #9aa6b2; }
   html.em-consulta.em-filtros-abertos .em-filtros-barra::after { content: "⌄"; line-height: 14px; }
   html.em-consulta:not(.em-filtros-abertos) main .container .form-group.row:not(:has([id$="_btnPesquisar"])) { display: none !important; }
@@ -1955,7 +1959,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021314';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021315';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
