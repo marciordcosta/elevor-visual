@@ -628,18 +628,11 @@
   .ui-datepicker { width: 92vw !important; }
 
   /* ================= JANELAS (consulta de cliente, produtos...) ================= */
-  /* Janela vira "bottom sheet": sobe de baixo e se arrasta para baixo para fechar */
   .modal[data-css] {
-    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
-    min-width: 0 !important; width: 100vw !important; max-width: 100vw !important; height: auto !important; margin: 0 !important;
-    max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; border-radius: 22px 22px 0 0; box-sizing: border-box;
-    box-shadow: 0 -8px 30px rgba(20,40,60,.25); background: #fff !important;
+    min-width: 0 !important; width: 94vw !important; max-width: 94vw !important;
+    left: 3vw !important; margin-left: 0 !important; transform: none !important;
+    max-height: 92vh; overflow-y: auto; border-radius: 18px; box-sizing: border-box;
   }
-  .modal[data-css][data-em-sobe] { animation: em-sobe .3s cubic-bezier(.2,.8,.2,1); }
-  @keyframes em-sobe { from { transform: translateY(100%); } to { transform: translateY(0); } }
-  .em-sheet-grip { display: block; width: 100%; height: 24px; touch-action: none; position: relative; }
-  .em-sheet-grip::after { content: ""; position: absolute; left: 50%; top: 10px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: #c5ced8; }
-  .modal[data-css] .modal-header { position: sticky; top: 0; z-index: 3; background: #fff; touch-action: none; }
   /* Consulta de produtos: tipo de busca fica sempre em "Qualquer" (padrão); as opções somem */
   [id$="_rblTipoChave"] { display: none !important; }
   .modal[data-css] .modal-header { padding: 14px 16px 6px; }
@@ -1239,52 +1232,6 @@
     if (falta.length) { btn.setAttribute('data-em-bloq', falta.join(' e ')); } else { btn.removeAttribute('data-em-bloq'); }
   }
 
-  // Janelas (consulta de produtos, clientes): alça no topo, animação de subida só na abertura e arrastar para baixo para fechar
-  let sheetAberto = false;
-  function sheetModais() {
-    const vis = Array.from(document.querySelectorAll('.modal[data-css]')).filter((m) => m.getClientRects().length);
-    if (!vis.length) { sheetAberto = false; return; }
-    vis.forEach((m) => {
-      if (!m.querySelector(':scope > .em-sheet-grip')) { const g = document.createElement('div'); g.className = 'em-sheet-grip'; m.insertBefore(g, m.firstChild); }
-    });
-    if (!sheetAberto) {
-      sheetAberto = true;
-      vis.forEach((m) => { m.setAttribute('data-em-sobe', '1'); setTimeout(() => m.removeAttribute('data-em-sobe'), 400); });
-    }
-  }
-  (function arrastarSheet() {
-    let ini = null;
-    document.addEventListener('touchstart', (e) => {
-      const z = e.target.closest && e.target.closest('.modal[data-css] .em-sheet-grip, .modal[data-css] .modal-header');
-      const m = z && z.closest('.modal[data-css]');
-      ini = m ? { m, y: e.touches[0].clientY, dy: 0, t: Date.now(), arrasta: false } : null;
-    }, { passive: true, capture: true });
-    document.addEventListener('touchmove', (e) => {
-      if (!ini) return;
-      const dy = Math.max(0, e.touches[0].clientY - ini.y);
-      if (dy > 8) ini.arrasta = true;
-      if (!ini.arrasta) return;
-      ini.dy = dy;
-      ini.m.style.transition = 'none';
-      ini.m.style.transform = 'translateY(' + dy + 'px)';
-      if (e.cancelable) e.preventDefault();
-    }, { passive: false, capture: true });
-    document.addEventListener('touchend', () => {
-      if (!ini) return;
-      const { m, dy, t, arrasta } = ini; ini = null;
-      if (!arrasta) return;
-      const rapido = dy / Math.max(1, Date.now() - t) > 0.5;
-      m.style.transition = 'transform .2s ease-out';
-      if (dy > 120 || (rapido && dy > 40)) {
-        m.style.transform = 'translateY(100%)';
-        setTimeout(() => { const x = m.querySelector('a.close, .close-modal, .close'); if (x) x.click(); m.style.transition = ''; m.style.transform = ''; }, 200);
-      } else {
-        m.style.transform = '';
-        setTimeout(() => { m.style.transition = ''; }, 220);
-      }
-    }, { passive: true, capture: true });
-  })();
-
   // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
   // Troque/adicione links aqui: { nome: 'texto do botão', url: 'https://...' }
   const TABELAS = [
@@ -1383,7 +1330,6 @@
     animaPaineis();
     janelaClientes();
     blocoTabelas();
-    sheetModais();
     liberaGravar();
     botaoFrete();
     descontoVisual();
@@ -1803,7 +1749,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021151';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021220';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
