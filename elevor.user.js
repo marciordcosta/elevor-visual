@@ -163,15 +163,18 @@
   .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-size: 16px !important; font-weight: 800 !important; text-overflow: ellipsis; }
   .em-cod { display: none !important; }
   /* Cliente: sem a lupa (a busca é a caixa acima). Em cima: Consumidor e Novo cliente; embaixo: o nome com os detalhes do cadastro e a carinha ao lado */
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child { display: grid !important; grid-template-columns: auto auto minmax(0, 1fr) 44px 36px; gap: 8px; align-items: center; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px 6px; align-items: center; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-cli { grid-column: 1 / -1; grid-row: 1; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-lista { grid-column: 1 / -1; grid-row: 2; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-consumidor { grid-column: 1; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 14px !important; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkClientes"] { grid-column: 3 / -1; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-novo-cli { grid-column: 2; grid-row: 3; flex: none !important; width: 56px !important; min-width: 0 !important; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_drlCodClientes"].RadComboBox { grid-column: 1 / 4; grid-row: 4; min-width: 0 !important; width: auto !important; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkPosicaoCliente"] { grid-column: 4; grid-row: 4; flex: none !important; width: 44px !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { grid-column: 5; grid-row: 4; justify-self: center; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkClientes"] { grid-column: 1 / 5; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-consumidor { grid-column: 5 / 9; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 4px !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-novo-cli { grid-column: 9 / 13; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_drlCodClientes"].RadComboBox { grid-column: 1 / 11; grid-row: 4; min-width: 0 !important; width: auto !important; }
+  html .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-weight: 400 !important; font-size: 14px !important; }
+  /* Detalhes do cadastro: ícone do sistema, sem fundo, e só aparece com cliente inserido (como a carinha) */
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkPosicaoCliente"] { grid-column: 11; grid-row: 4; flex: none !important; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; justify-self: center; }
+  html:not([data-em-cli]) html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkPosicaoCliente"] { display: none !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_lblSituacaoCliente"] { grid-column: 12; grid-row: 4; justify-self: center; }
   .em-busca-cli { order: 0; flex: 1 0 100%; display: flex; gap: 8px; }
   .em-busca-txt { flex: 1 1 0; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 14px; font-size: 17px; border: 0; border-radius: 12px; background: var(--campo, #f1f4f8); color: var(--texto, #1d2a33); }
   .em-busca-lista { order: 0; flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
@@ -688,8 +691,13 @@
   /* Pesquisa de clientes: o campo "Registros" sobe para a linha do botão Pesquisar (posição ajustada por script) */
   .modal[data-css] .modal-body { position: relative; }
   [data-em-reg] { display: none !important; }
+  [data-em-ocultar] { display: none !important; }
+  /* Pesquisa de clientes: caixa no topo com o botão menor ao lado; a quantidade de registros fica numa linha embaixo */
+  .modal[data-css] [id$="_modalClientes_txtPesquisaModalClientes"] { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; }
+  .modal[data-css] [id$="_modalClientes_btnPesquisar"] { flex: 0 0 auto !important; width: auto !important; min-height: 50px !important; padding: 0 16px !important; font-size: 15px !important; }
+  .em-reg-esp { flex: 1 0 100%; margin: 6px 0 0 !important; }
   .em-reg-esp { display: flex; align-items: center; gap: 8px; margin-left: 8px; font-size: 15px; color: var(--texto, #1d2a33); }
-  .em-reg-esp select { width: 84px !important; min-height: 48px !important; }
+  .modal[data-css] .em-reg-esp select { width: 90px !important; min-height: 48px !important; }
 
   /* Janela do cadastro de cliente por cima do pedido (tela cheia) */
   body.em-modal-aberto { overflow: hidden !important; }
@@ -1233,6 +1241,7 @@
 
   // Gravar só libera com cliente E natureza de operação informados (só no Novo Pedido)
   function liberaGravar() {
+    try { const c0 = document.querySelector('input[id$="_txtCodClientes"]'); const tem = !!(c0 && c0.value.trim() && c0.value.trim() !== '0'); if (document.documentElement.hasAttribute('data-em-cli') !== tem) document.documentElement.toggleAttribute('data-em-cli', tem); } catch (_) { /* opcional */ }
     if (!/CD_Pedidos.aspx/i.test(location.pathname)) return;
     const btn = document.querySelector('.tableERP input[id$="_btnGravar"]');
     const cli = document.querySelector('input[id$="_txtCodClientes"]');
@@ -1375,6 +1384,22 @@
       }, 150);
     }
     const corpo = m.querySelector('.modal-body');
+    // "Pesquisar por" (a escolha não é usada) e o rótulo "Pesquisa:" saem; a caixa ganha um texto de ajuda
+    const cxp = m.querySelector('[id$="_modalClientes_txtPesquisaModalClientes"]');
+    if (cxp && corpo) {
+      if (!cxp.placeholder) cxp.placeholder = 'Pesquisar cliente (nome, CNPJ, telefone...)';
+      Array.from(corpo.querySelectorAll('label, span, div, td, b, strong, p')).forEach((el) => {
+        if (el.children.length || el.hasAttribute('data-em-ocultar') || el.closest('[data-em-ocultar]')) return;
+        const t = el.textContent.replace(/\s+/g, ' ').trim();
+        if (/^pesquisar por:?$/i.test(t)) {
+          let e = el;
+          while (e.parentElement && e.parentElement !== corpo && !e.parentElement.contains(cxp)) e = e.parentElement;
+          if (e !== corpo && !e.contains(cxp)) e.setAttribute('data-em-ocultar', '1');
+        } else if (/^pesquisa:?$/i.test(t)) {
+          el.setAttribute('data-em-ocultar', '1');
+        }
+      });
+    }
     // 1) Registros
     let reg = m.querySelector('[data-em-reg]');
     if (!reg) {
@@ -1864,7 +1889,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021250';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021300';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
