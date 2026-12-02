@@ -164,6 +164,13 @@
   .em-cod { display: none !important; }
   .em-busca-cli { order: 0; flex: 1 0 100%; display: flex; gap: 8px; }
   .em-busca-txt { flex: 1 1 0; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 14px; font-size: 17px; border: 0; border-radius: 12px; background: var(--campo, #f1f4f8); color: var(--texto, #1d2a33); }
+  .em-busca-lista { order: 0; flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+  .em-busca-lista:empty { display: none; }
+  .em-busca-msg { padding: 10px 4px; color: var(--suave, #6b7885); font-size: 15px; }
+  .em-busca-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; border: 0; border-radius: 14px; background: #f6f8fa; padding: 12px 14px; text-align: left; }
+  .em-busca-item:active { background: #e3ede6; }
+  .em-busca-nome { font-size: 16px; font-weight: 800; color: var(--texto, #1d2a33); }
+  .em-busca-resto { font-size: 14px; color: var(--suave, #6b7885); }
   .em-busca-ok { flex: 0 0 auto; height: 50px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--verde, #1f7a3d); color: #fff; font-size: 16px; font-weight: 700; }
   /* Ordem dos ícones: lupa, novo cliente, mais informações e a "carinha" */
   [id$="_lnkClientes"], [id$="_lnkPosicaoCliente"], [id$="_lblSituacaoCliente"] { flex: 0 0 auto; }
@@ -1235,6 +1242,50 @@
     if (falta.length) { btn.setAttribute('data-em-bloq', falta.join(' e ')); } else { btn.removeAttribute('data-em-bloq'); }
   }
 
+  // Busca de cliente enquanto digita: usa a caixa de busca do próprio sistema (RadComboBox) e mostra as opções como cartões
+  let reqCli = 0;
+  function filtraClientes(texto, box) {
+    let lista = box.parentElement.querySelector(':scope > .em-busca-lista');
+    if (!lista) { lista = document.createElement('div'); lista.className = 'em-busca-lista'; box.insertAdjacentElement('afterend', lista); }
+    if (texto.length < 2) { lista.replaceChildren(); return; }
+    const c = combo('_drlCodClientes');
+    if (!c || !c.requestItems) { lista.textContent = ''; return; }
+    const meu = ++reqCli;
+    lista.innerHTML = '<div class="em-busca-msg">Buscando...</div>';
+    const mostra = () => {
+      if (meu !== reqCli) return;
+      const its = c.get_items(), n = its.get_count(), out = [];
+      for (let i = 0; i < n && i < 40; i++) out.push(its.getItem(i));
+      lista.replaceChildren();
+      if (!out.length) { lista.innerHTML = '<div class="em-busca-msg">Nenhum cliente encontrado</div>'; return; }
+      out.forEach((it) => {
+        const t = String(it.get_text() || '').trim();
+        const k = t.search(/\s[-|]\s/);
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'em-busca-item';
+        const nome = document.createElement('span'); nome.className = 'em-busca-nome'; nome.textContent = k > 0 ? t.slice(0, k) : t;
+        b.appendChild(nome);
+        if (k > 0) { const r = document.createElement('span'); r.className = 'em-busca-resto'; r.textContent = t.slice(k + 3); b.appendChild(r); }
+        b.addEventListener('click', (e) => {
+          e.preventDefault();
+          lista.replaceChildren();
+          const inp = box.querySelector('input'); if (inp) inp.value = '';
+          try { c.hideDropDown(); } catch (_) { /* ok */ }
+          it.select();
+        });
+        lista.appendChild(b);
+      });
+    };
+    if (!c.__emBusca) {
+      c.__emBusca = true;
+      try { c.add_dropDownOpening((s2, a) => { if (c.__emEsconde) a.set_cancel(true); }); } catch (_) { /* ok */ }
+      try { c.add_itemsRequested(() => { c.__emDepois && c.__emDepois(); }); } catch (_) { /* ok */ }
+    }
+    c.__emDepois = mostra;
+    c.__emEsconde = true;
+    try { c.requestItems(texto, false); } catch (_) { lista.textContent = ''; }
+  }
+
   // Bloco "Tabelas" (nosso), logo abaixo de Arquivos: um botão por link; ao tocar abre o compartilhar do celular com o link.
   // Troque/adicione links aqui: { nome: 'texto do botão', url: 'https://...' }
   const TABELAS = [
@@ -1498,7 +1549,7 @@
     if (lupaCli && lupaCli.parentElement && !lupaCli.parentElement.querySelector(':scope > .em-busca-cli')) {
       const box = document.createElement('div');
       box.className = 'em-busca-cli';
-      box.innerHTML = '<input type="text" class="em-busca-txt" placeholder="Buscar cliente (nome, CNPJ...)" enterkeyhint="search" autocomplete="off"><button type="button" class="em-busca-ok">Buscar</button>';
+      box.innerHTML = '<input type="text" class="em-busca-txt" placeholder="Digite para buscar cliente..." enterkeyhint="search" autocomplete="off"><button type="button" class="em-busca-ok">Ver mais</button>';
       const inp = box.querySelector('input');
       const buscar = () => {
         const t = inp.value.trim();
@@ -1510,6 +1561,9 @@
       };
       box.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); buscar(); });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); buscar(); } });
+      // Ao digitar: pede ao sistema (a busca padrão por nome) e mostra as opções em cartões embaixo da caixa
+      let tmr = null;
+      inp.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => filtraClientes(inp.value.trim(), box), 300); });
       lupaCli.parentElement.insertBefore(box, lupaCli.parentElement.firstChild);
     }
     // Cliente: ícone "C" (Consumidor) antes da lupa: coloca o cliente 1
@@ -1782,7 +1836,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021238';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021245';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
