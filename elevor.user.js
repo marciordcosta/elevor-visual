@@ -1018,7 +1018,11 @@
   html.em-consulta .em-fcons small { display: block; padding: 4px 4px 0; color: var(--suave, #6b7885); font-size: 13px; }
   html.em-consulta table[id$="_gvwPedidos"] > tbody > tr[data-em-filtrado] { display: none !important; }
   html.em-consulta:not(.em-filtros-abertos) [data-em-cfiltro] { display: none !important; }
+  html.em-consulta main .container [data-em-ocultar][data-em-ocultar][data-em-ocultar] { display: none !important; }
+  html.em-consulta:not(.em-filtros-abertos) main .container [data-em-cfiltro][data-em-cfiltro] { display: none !important; }
   /* Fechado: só o card "Filtros" (e Pesquisar/Novo embaixo, soltos); aberto: o card cresce e mostra as opções */
+  html.em-consulta:not(.em-filtros-abertos) main .container .form-group.row:has([id$="_btnPesquisar"]) :is(a, label, select, .RadComboBox, input[type="text"], input.form-control):not([id$="_btnPesquisar"]):not([id$="_btnNovo"]) { display: none !important; }
+  html.em-consulta:not(.em-filtros-abertos) main .container .form-group.row:has([id$="_btnPesquisar"]) :is(.d-inline-flex, .d-flex, .flex-gap-center):not(:has([id$="_btnPesquisar"])) { display: none !important; }
   html.em-consulta:not(.em-filtros-abertos) main .container { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
   html.em-consulta:not(.em-filtros-abertos) .em-filtros-barra { background: #fff; border-radius: 16px; padding: 0 16px; min-height: 58px; margin: 0 0 12px; box-shadow: var(--sombra); }
   html.em-consulta:not(.em-filtros-abertos) [id$="_btnNovo"] { background: #fff !important; box-shadow: var(--sombra); }
@@ -1593,7 +1597,9 @@
           const row = lb.closest('.form-group.row');
           if (!row) return;
           const itens = Array.from(row.querySelectorAll('a, button, .RadComboBox')).filter((e) => !e.closest('.RadComboBox') || e.classList.contains('RadComboBox'));
-          const ehLupa = (e) => /lnkClientes$/i.test(e.id || '') || !!e.querySelector('i[class*="search" i], i[class*="magnif" i]');
+          const temIcone = (e) => !!e.querySelector('i[class*="search" i], i[class*="magnif" i]');
+          const porIcone = itens.some(temIcone);
+          const ehLupa = (e) => porIcone ? temIcone(e) : /lnkClientes$/i.test(e.id || '');
           if (!itens.some(ehLupa)) return;   // não achou a lupa: não esconde nada
           itens.forEach((e) => { if (!ehLupa(e) && !e.hasAttribute('data-em-ocultar')) e.setAttribute('data-em-ocultar', '1'); });
           // Como os outros filtros: com "Filtros" fechado, o rótulo e a lupa ficam escondidos
@@ -1959,7 +1965,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021315';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021352';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
