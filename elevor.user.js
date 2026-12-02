@@ -1588,42 +1588,8 @@
   window.addEventListener('error', (e) => { emLog.push('ERRO: ' + String(e.message).slice(0, 90) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); if (emLog.length > 8) emLog.shift(); });
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
-  // últimos toques em botões/links e o que apareceu na tela em seguida (só no app, para o Diagnóstico)
-  if (window.__emApp) {
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest && e.target.closest('a, button, input[type="button"], input[type="submit"], input[type="image"]');
-      if (!a || a.hasAttribute('data-em-diag')) return;
-      const reg = { alvo: String(a.id || a.className || a.tagName).slice(-38), href: String(a.getAttribute('href') || '').slice(0, 70), onclick: String(a.getAttribute('onclick') || '').slice(0, 70), surgiu: [] };
-      cliqueLog.push(reg);
-      if (cliqueLog.length > 6) cliqueLog.shift();
-      const salva = () => { try { sessionStorage.setItem('em-cliques', JSON.stringify(cliqueLog)); } catch (_) { /* ok */ } };
-      salva();
-      window.addEventListener('pagehide', salva);
-      const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && reg.surgiu.length < 6) reg.surgiu.push(n.tagName + '.' + String(n.className).slice(0, 24)); })));
-      mo.observe(document.body, { childList: true, subtree: true });
-      setTimeout(() => { mo.disconnect(); salva(); }, 2500);
-    }, true);
-  }
-  // Só no app: quando o calendário abre, guarda como ele ficou (para o Diagnóstico)
-  let calInfo = [];
-  if (window.__emApp) {
-    document.addEventListener('DOMContentLoaded', () => {
-      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
-        if (n.nodeType !== 1 || !/datepicker|datetimepicker|calendar|flatpickr/i.test(String(n.className))) return;
-        setTimeout(() => {
-          try {
-            const st = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return e.tagName + '.' + String(e.className).slice(0, 40) + ' disp=' + c.display + ' pos=' + c.position + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' bg=' + c.backgroundColor + ' ov=' + c.overflow + ' z=' + c.zIndex; };
-            const p = [];
-            for (let e = n.parentElement, i = 0; e && i < 4; e = e.parentElement, i++) p.push(e.tagName + '#' + String(e.id).slice(-24) + '.' + String(e.className).slice(0, 30));
-            calInfo = ['pai: ' + p.join(' < '), st(n)];
-            [n.querySelector('table'), n.querySelector('thead'), n.querySelector('tbody'), n.querySelector('thead tr'), n.querySelector('th'), n.querySelector('td')].forEach((e) => { if (e) calInfo.push(st(e)); });
-            calInfo.push('html: ' + n.outerHTML.replace(/s+/g, ' ').slice(0, 500));
-          } catch (_) { /* ok */ }
-        }, 300);
-      }))).observe(document.body, { childList: true, subtree: true });
-    });
-  }
-  const EM_VERSAO = '020922';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
+  const EM_VERSAO = '020924';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1685,7 +1651,7 @@
     new MutationObserver(agendar).observe(document.body, {
       childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'],
     });
-    document.addEventListener('click', () => { setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
+    document.addEventListener('click', () => { requestAnimationFrame(syncPanels); setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
     // Valor unitário acima do preço de tabela: não deixa o sistema receber (volta ao valor anterior e avisa)
     const acimaDaTabela = (vi) => {
       return false;   // sem bloqueio: o sistema não limita o acréscimo
