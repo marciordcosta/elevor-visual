@@ -538,6 +538,9 @@
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(4) { display: none !important; }
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) .em-step { width: 48px; height: 48px; }
   [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:is(:nth-child(6), :nth-child(8), :nth-child(9))::before { margin: 2px 2px 3px; }
+  /* Em edição: a variação (desc./acréscimo) vai junto do rótulo, em cima da caixa; assim a caixa não é empurrada e os botões ficam alinhados com ela */
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(9)[data-em-dp]::before { content: "Valor unitário · " attr(data-em-dp); }
+  [id$="_dgdProdutos"] > tbody > tr:not(.DataGridHeader):not(.DataGridFooter):not(.DataGridPager):has(input:not([type=hidden]):not([type=image]), select) > td:nth-child(9)[data-em-dp]::after { content: none !important; display: none !important; }
 
   /* ================= Listas de escolha (Forma, Status, Vendedor...): caixa moderna, onde o navegador permite ================= */
   /* Cliente (naturezas normais): o cliente se escolhe pela lupa; o código fica escondido e os ícones dividem a largura, com um espaço reservado para a "carinha" que aparece com o cliente escolhido */
@@ -1620,7 +1623,7 @@
       }))).observe(document.body, { childList: true, subtree: true });
     });
   }
-  const EM_VERSAO = '020916';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '020919';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
@@ -1685,6 +1688,7 @@
     document.addEventListener('click', () => { setTimeout(syncPanels, 60); setTimeout(syncPanels, 500); }, true);
     // Valor unitário acima do preço de tabela: não deixa o sistema receber (volta ao valor anterior e avisa)
     const acimaDaTabela = (vi) => {
+      return false;   // sem bloqueio: o sistema não limita o acréscimo
       const tab = parseFloat(vi.dataset.emTab || '0');
       if (!(tab > 0) || !(num(vi.value) > tab + 0.004)) return false;
       const aviso = document.createElement('div');
