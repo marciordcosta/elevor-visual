@@ -166,9 +166,9 @@
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px 6px; align-items: center; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-cli { grid-column: 1 / -1; grid-row: 1; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > .em-busca-lista { grid-column: 1 / -1; grid-row: 2; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkClientes"] { grid-column: 5 / 9; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a[id$="_lnkClientes"] { grid-column: 9 / 13; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-consumidor { grid-column: 1 / 5; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; padding: 0 4px !important; }
-  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-novo-cli { grid-column: 9 / 13; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
+  html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > a.em-novo-cli { grid-column: 5 / 9; grid-row: 3; flex: none !important; width: auto !important; min-width: 0 !important; }
   html .tableERP > tbody > tr:has([id$="_txtCodClientes"]) > td:last-child > [id$="_drlCodClientes"].RadComboBox { grid-column: 1 / 11; grid-row: 4; min-width: 0 !important; width: auto !important; }
   html .tableERP [id$="_drlCodClientes"].RadComboBox[id] input.rcbInput { font-weight: 400 !important; font-size: 14px !important; }
   /* Detalhes do cadastro: ícone do sistema, sem fundo, e só aparece com cliente inserido (como a carinha) */
@@ -692,9 +692,14 @@
   .modal[data-css] .modal-body { position: relative; }
   [data-em-reg] { display: none !important; }
   [data-em-ocultar] { display: none !important; }
+  .modal[data-css] .modal-body > .form-group.row, .modal[data-css] .modal-body .form-group.row.mb-4 { margin: 0 0 8px !important; padding: 0 !important; }
+  .modal[data-css] .modal-body .form-group.row > [class*="col-"] { padding-left: 0 !important; padding-right: 0 !important; max-width: 100% !important; flex: 0 0 100% !important; margin-left: 0 !important; }
+  .modal[data-css] .modal-body { padding-top: 12px !important; }
   [data-em-linha] { display: flex !important; flex-wrap: wrap !important; align-items: center; gap: 8px; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; flex: 0 0 100% !important; box-sizing: border-box; }
   [data-em-linha] > [id$="_modalClientes_txtPesquisaModalClientes"] { flex: 1 1 140px !important; min-width: 0 !important; width: auto !important; max-width: none !important; }
-  [data-em-linha] > [id$="_modalClientes_btnPesquisar"] { flex: 0 0 auto !important; width: auto !important; margin: 0 !important; }
+  [data-em-linha] > [id$="_modalClientes_btnPesquisar"] { flex: 0 0 auto !important; width: auto !important; margin: 0 !important; min-height: 50px !important; padding: 0 14px !important; font-size: 15px !important; }
+  [data-em-linha] > [id$="_modalClientes_txtPesquisaModalClientes"] { font-size: 16px !important; }
+  [data-em-linha] > .em-reg-esp { font-size: 14px !important; }
   [data-em-linha] > .em-reg-esp { flex: 1 0 100% !important; margin: 0 !important; }
   [data-em-linha] > .em-reg-esp select { flex: 0 0 90px; }
   /* Pesquisa de clientes: caixa no topo com o botão menor ao lado; a quantidade de registros fica numa linha embaixo */
@@ -1400,7 +1405,7 @@
     // "Pesquisar por" (a escolha não é usada) e o rótulo "Pesquisa:" saem; a caixa ganha um texto de ajuda
     const cxp = m.querySelector('[id$="_modalClientes_txtPesquisaModalClientes"]');
     if (cxp && corpo) {
-      if (!cxp.placeholder) cxp.placeholder = 'Pesquisar cliente (nome, CNPJ, telefone...)';
+      if (cxp.placeholder !== 'Nome, CNPJ ou telefone') cxp.placeholder = 'Nome, CNPJ ou telefone';
       Array.from(corpo.querySelectorAll('label, span, div, td, b, strong, p')).forEach((el) => {
         if (el.children.length || el.hasAttribute('data-em-ocultar') || el.closest('[data-em-ocultar]')) return;
         const t = el.textContent.replace(/\s+/g, ' ').trim();
@@ -1902,7 +1907,7 @@
   let cliqueLog = [];
   try { cliqueLog = JSON.parse(sessionStorage.getItem('em-cliques') || '[]'); } catch (_) { /* ok */ }
   let calInfo = [];   // (observadores de diagnóstico removidos: pesavam a cada toque)
-  const EM_VERSAO = '021306';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
+  const EM_VERSAO = '021308';   // carimbo de data/hora colocado ao publicar (aparece no botão do app)
   // Só no app: botão "Diagnóstico" (canto de baixo) que mostra, em texto, como estão os campos da Forma de Pagamento. Serve para tirar um print e achar defeitos.
   function diagnostico() {
     const L = [];
